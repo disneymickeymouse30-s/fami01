@@ -1,0 +1,15 @@
+feature,area,priority,original,clone,notes
+歩く・ジャンプ・ツタ登り,操作,must,yes,yes,ジャンル共通の要素
+面ごとのゴール,進行,must,yes,yes,鈴3つと犬小屋（独自）
+緩い当たり判定,判定,must,no,yes,6x7
+落下ダメージなし,判定,must,no,yes,独自
+ハート制と再開地点,判定,must,no,yes,独自
+パグの主人公,見た目,must,no,yes,パグ丸
+スマホのタッチ操作,操作,must,no,yes,
+ほえて生き物を眠らせる,操作,should,no,yes,独自
+やわらかい土をほる,操作,should,no,yes,独自
+湯けむりとはねキノコ,仕掛け,should,no,yes,独自
+難しさ3段階,設定,should,no,yes,
+当たり判定の表示,設定,could,no,yes,
+面の追加,進行,could,no,no,LEVELSに追記
+既存作品の名称・マップ・音楽,権利,skip,yes,skip,使わない
