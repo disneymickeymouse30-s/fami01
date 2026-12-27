@@ -123,6 +123,7 @@ function movePlayer(p,k){
  const dir=(k.right?1:0)-(k.left?1:0);if(dir)p.dir=dir;
  const press=k.jump&&!p.held;p.held=!!k.jump;
  p.buf=press?8:Math.max(0,p.buf-1);p.coyote=p.ground?8:Math.max(0,p.coyote-1);p.drop=Math.max(0,p.drop-1);
+ if(press&&k.down&&p.ground&&at(cx,p.y+p.h+1)==='='){p.drop=12;p.buf=p.coyote=0}
  const vine=at(cx,cy)==='H'||at(cx,p.y+p.h-1)==='H',below=at(cx,p.y+p.h+1)==='H';
  if(!p.climb&&((k.up&&vine)||(k.down&&(vine||below)&&!(p.ground&&!below)))){p.climb=true;p.vy=0}
  if(p.climb){
@@ -154,10 +155,9 @@ function movePlayer(p,k){
   const r=Math.floor((ny+p.h)/T),top=r*T;
   if(feet<=top+.01&&ny+p.h>=top)for(const x of[p.x+1,p.x+p.w-1]){
    const c=at(x,top+1),u=at(x,top-1);
-   if((c==='='&&!(k.down&&k.jump)&&!p.drop)||(c==='H'&&u!=='H')){ny=top-p.h;p.ground=true}
+   if((c==='='&&!p.drop)||(c==='H'&&u!=='H')){ny=top-p.h;p.ground=true}
   }
  }
- if(p.ground&&k.down&&at(p.x+p.w/2,ny+p.h+1)==='='&&press){p.drop=12;p.ground=false;p.buf=0}
  if(p.vy>0&&!p.climb)p.fall+=ny-p.y;
  p.y=ny;
  if(p.ground){ev.land=p.fall;p.fall=0;p.vy=0}

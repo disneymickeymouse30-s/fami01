@@ -11,5 +11,6 @@ feature,area,priority,original,clone,notes
 湯けむりとはねキノコ,仕掛け,should,no,yes,独自
 難しさ3段階,設定,should,no,yes,
 当たり判定の表示,設定,could,no,yes,
-面の追加,進行,could,no,no,LEVELSに追記
+ファミコン用ROM(.nes),動作環境,must,yes,yes,nes/pugmaru.nes
+面の追加,進行,could,no,no,index.html と nes/build.py の LEVELS に追記
 既存作品の名称・マップ・音楽,権利,skip,yes,skip,使わない

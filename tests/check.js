@@ -31,6 +31,7 @@ const {chromium}=require('playwright'),path=require('path');
   calm();p.x=10*T+4;p.y=6*T;for(let i=0;i<30;i++)update();o.spike=p.hp===4&&at(p.x+6,p.y+9)!=='^';
   calm();W.foes=[{k:'beetle',x:p.x+16,y:p.y+7,d:0,sleep:0}];update();o.near=p.hp===5;W.foes[0].x=p.x+6;update();o.hit=p.hp===4;for(let i=0;i<60;i++)update();o.inv=p.hp===4;
   key.act=1;update();for(let i=0;i<5;i++)update();o.bark=W.foes[0].sleep>0;
+  calm();p.x=35*T;p.y=2*T+3;for(let i=0;i<20;i++)update();{const y=p.y;key.down=key.jump=1;for(let i=0;i<40;i++)update();o.drop=p.y>y+T}
   calm();p.hp=1;hurt();o.zero=p.hp===5&&state==='test';
   calm();p.x=20*T+4;p.y=24*T+3;p.dir=-1;key.act=1;update();o.dig=W.g[24][19]==='.'&&W.g[23][19]==='.';
   calm();W.bells.forEach(b=>b.got=true);p.x=52*T;p.y=36*T;update();o.clear=state==='clear';
