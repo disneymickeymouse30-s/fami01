@@ -30,4 +30,5 @@
 スマホのブラウザ用。値札の金額を打って10%・8%・1%のキーを押すと、税込の合計に足されます。
 パグ丸のデザインが5つあり、着替えられます。打った行は、あとから選んで消したり直したりできます。
 `calc/prototype.html` を開くと試せます。設計の理由と調査メモは `calc/replica/recon.md`。
+アイコンは `calc/icons/`（絵を直すときは `node calc/icons/make.js`）。
 検査: `node calc/tests/check.js`、配置の比較: `node calc/tests/layouts.js`。

@@ -48,7 +48,12 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
 // ---- 2) 操作 3) 見た目 ----
 (async () => {
   // file: で開くと、試験用の初期スクリプトと重なったときに保存の読み書きがずれるので、手元のサーバーから開く
-  const srv = http.createServer((q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(fs.readFileSync(FILE)); }).listen(0, '127.0.0.1');
+  const TYPE = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+  const srv = http.createServer((q, r) => {
+    const f = q.url === '/' ? FILE : path.join(path.dirname(FILE), path.normalize(q.url.split('?')[0]));
+    if (!fs.existsSync(f)) { r.statusCode = 404; return r.end(); }
+    r.setHeader('content-type', TYPE[path.extname(f)] || 'text/plain'); r.end(fs.readFileSync(f));
+  }).listen(0, '127.0.0.1');
   await new Promise(r => srv.once('listening', r));
   const b = await chromium.launch(), errs = [], PAGE = `http://127.0.0.1:${srv.address().port}/`;
   const got = new Map(), font = async r => {   // 書体は1回だけ取りに行き、あとは使い回す
@@ -270,6 +275,26 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
       await p.focus('#calc .list li:nth-child(2) button'); await p.keyboard.press('Space'); eq([await p.sel(), await p.evaluate(() => document.activeElement.dataset.i)], [[2], '1'], 'キーボードだけでも行を選べて、選んだ行に印が残る');
       await p.keyboard.press('Delete'); eq((await p.see()).list, [before.list[0], before.list[2], '8% 5'], 'Deleteキーで、選んだ行を消せる');
       const q = await open({}, null, p => p.clock.install()); await q.tap('[data-demo="0"]'); for (let n = 0; n < 60 && (await q.isHidden('#calc .act') || (await q.txt('.act')) !== '一覧に戻る'); n++) await q.clock.runFor(400); await q.tap('#calc .act'); ok(await q.isVisible('.plan'), 'スマホでは、お手本のあと一覧に戻れる');
+    },
+
+    async アイコン() {
+      // ホーム画面に置けるかどうかは、ブラウザ自身の判定を聞く。いつもの軽い試験用ブラウザは何でも合格にするので、本体（channel）で開く
+      const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'calc-icon-')), c = await chromium.launchPersistentContext(dir, { channel: 'chromium', viewport: { width: 390, height: 664 } }), p = await c.newPage();
+      await p.route(/fonts\.g/, r => r.abort()); await p.goto(PAGE + 'prototype.html'); const cdp = await c.newCDPSession(p);
+      const m = await cdp.send('Page.getAppManifest'), { installabilityErrors: ng } = await cdp.send('Page.getInstallabilityErrors');
+      eq([m.errors, ng], [[], []], 'ホーム画面に置けると、ブラウザが判定する');
+      const head = await p.evaluate(() => [...document.querySelectorAll('link[rel=icon][type="image/png"],link[rel=apple-touch-icon]')].map(l => [l.getAttribute('href'), l.getAttribute('sizes') || '180x180']));
+      const list = [...head, ...JSON.parse(m.data).icons.map(i => [i.src, i.sizes])], png = f => fs.readFileSync(path.join(path.dirname(FILE), f));
+      eq(list.map(([f]) => `${png(f).readUInt32BE(16)}x${png(f).readUInt32BE(20)}`), list.map(i => i[1]), `アイコン${list.length}個の大きさが、書いてあるとおり`);
+      eq(png('icons/apple-touch-icon.png')[25], 2, 'iPhone用のアイコンに、すける所がない（あると黒く出る）');
+      const [shown, out] = await p.evaluate(async () => {
+        const load = async s => { const i = new Image(); i.src = s; await i.decode(); return i; }, i = await load('icons/maskable-512.png'), g = Object.assign(document.createElement('canvas'), { width: 512, height: 512 }).getContext('2d'); g.drawImage(i, 0, 0);
+        const d = g.getImageData(0, 0, 512, 512).data, like = (n, ...c) => c.every((v, k) => Math.abs(d[n + k] - v) < 9); let out = 0;
+        for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { const n = (y * 512 + x) * 4; if (Math.hypot(x - 255.5, y - 255.5) > 205 && (y < 370 && like(n, 0x46, 0x32, 0x2f) || like(n, 0x3b, 0x7d, 0xdd) || like(n, 0xff, 0xb8, 0x3f))) out++; }
+        return [document.querySelector('.bar img').naturalWidth > 0, out];
+      });
+      ok(shown, '一覧の題名の横に、アイコンが出る'); eq(out, 0, 'Androidで丸く切り抜かれても、耳とキーが欠けない');
+      await c.close(); fs.rmSync(dir, { recursive: true });
     },
 
     async 動きを減らす設定() {

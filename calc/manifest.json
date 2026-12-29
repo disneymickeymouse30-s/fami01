@@ -1,0 +1,17 @@
+{
+  "name": "パグの買い物電卓",
+  "short_name": "パグ電卓",
+  "description": "値札の金額と税率のキーを押すだけで、レジでの合計がわかる買い物用の電卓",
+  "lang": "ja",
+  "start_url": "prototype.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff3dd",
+  "theme_color": "#ffffff",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
