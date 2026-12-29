@@ -24,3 +24,9 @@
 ## ブラウザ版 `index.html`
 
 開くだけで遊べます。Z・Space=ジャンプ、X=ワン!・ほる、↓+Z=すりぬけ、Esc=ポーズ。検査は `node tests/check.js`。
+
+## 買い物電卓（設計中） `calc/`
+
+スマホのブラウザ用。値札の金額を打って10%・8%・1%のキーを押すと、税込の合計に足されます。
+`calc/prototype.html` を開くと試せます（設計の説明つき）。調査メモは `calc/replica/recon.md`。
+検査: `node calc/tests/check.js`、配置の比較: `node calc/tests/layouts.js`。

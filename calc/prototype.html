@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>買い物電卓の試作</title>
+<meta name="claude:search" content="スーパーでの買い物に使うスマホ向け電卓の、さわれる試作と設計提案。値札の金額を打って10%・8%・1%の税率キーを押すと、税込の合計にそのまま足される。割引、個数、クーポン、予算、左手用の配置に対応。黄色い値札風の合計欄と大きなキー。消費税電卓、税込計算機、買い物計算機。">
+<!-- 見出し・数字・キーだけ M PLUS 1p を使う。見出しの文字を変えたら text= も足す（足りない文字は端末の書体になる） -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@800&amp;display=swap&amp;text=%25()%2B%2C.0123456789ABCm%C3%97%C3%B7%E2%88%92%E2%8C%AB%E3%80%81%E3%81%84%E3%81%88%E3%81%8B%E3%81%8C%E3%81%8D%E3%81%91%E3%81%93%E3%81%95%E3%81%97%E3%81%98%E3%81%99%E3%81%9D%E3%81%9F%E3%81%A3%E3%81%A4%E3%81%A6%E3%81%A7%E3%81%A8%E3%81%AA%E3%81%AB%E3%81%AE%E3%81%AF%E3%81%B9%E3%81%BB%E3%81%BE%E3%82%81%E3%82%82%E3%82%84%E3%82%8A%E3%82%8B%E3%82%8C%E3%82%92%E3%82%AD%E3%82%B7%E3%83%88%E3%83%AC%E3%83%BC%E4%BD%9C%E5%80%8B%E5%85%A5%E5%86%86%E5%88%87%E5%88%9D%E5%89%8A%E5%89%B2%E5%8A%9B%E5%8B%95%E5%8D%8A%E5%90%88%E5%90%8C%E5%93%81%E5%9B%9E%E5%A0%B4%E5%AF%BE%E5%B1%8A%E5%B9%B4%E5%BC%95%E5%BF%98%E6%89%80%E6%8A%BC%E6%8C%87%E6%95%B0%E6%96%99%E6%9B%BF%E6%9C%80%E6%9C%88%E6%B1%BA%E7%82%B9%E7%89%88%E7%8E%87%E7%9B%B4%E7%A2%BA%E7%A8%8E%E7%AE%97%E7%BD%AE%E8%A6%AA%E8%A8%88%E8%AA%BF%E8%B1%A1%E8%B3%87%E8%B6%B3%E8%BE%BC%E9%81%95%E9%85%8D%E9%99%A4%E9%A1%8D%E9%A3%9F%E9%AB%98%EF%BC%88%EF%BC%89%EF%BC%8B%EF%BC%9D">
+<style>
+:root{
+ --tag:#ffd60a;--ink:#17150f;
+ --bg:#fff;--fg:#17150f;--sub:#5f5b50;--key:#efeee9;--line:#dcd9cf;--bad:#a3160c;
+ --c10:#1a56db;--c8:#0b7a3e;--c1:#ff8f1f;--c0:#2b2822;--on0:#fff;--bar:#17150f;--rest:#c6c2b6;
+ --num:"M PLUS 1p","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+ --txt:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","BIZ UDPGothic",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;
+ --bg:#1b1a15;--fg:#f5f2e9;--sub:#b9b3a3;--key:#38362e;--line:#403d34;--bad:#ff9f92;
+ --c10:#2f6cf0;--c8:#12823f;--c0:#f5f2e9;--on0:#17150f;--bar:#ffd60a;--rest:#5d594d}}
+:root[data-theme=dark]{color-scheme:dark;
+ --bg:#1b1a15;--fg:#f5f2e9;--sub:#b9b3a3;--key:#38362e;--line:#403d34;--bad:#ff9f92;
+ --c10:#2f6cf0;--c8:#12823f;--c0:#f5f2e9;--on0:#17150f;--bar:#ffd60a;--rest:#5d594d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;height:100dvh}
+body{background:var(--bg);color:var(--fg);font:16px/1.7 var(--txt);-webkit-text-size-adjust:100%;line-break:strict}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--c10);outline-offset:2px}
+.r10{--c:var(--c10);--on:#fff}.r8{--c:var(--c8);--on:#fff}.r1{--c:var(--c1);--on:#17150f}.r0{--c:var(--c0);--on:var(--on0)}
+
+/* ---- 電卓 ---- */
+.calc{container:app/size;position:relative;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;
+ background:var(--bg);color:var(--fg);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.calc>*{grid-column:1}
+.band{background:var(--tag);color:var(--ink);padding:0 14px 6px;grid-row:1}
+.band :focus-visible{outline-color:var(--ink)}
+.tools{display:flex;justify-content:space-between;margin:0 -8px}
+.tools button{height:44px;padding:0 8px;font-weight:700;font-size:15px;border-radius:10px}
+.tools button[aria-expanded=true]{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
+.sum{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:-4px;min-height:63px}
+.sum p{margin:0 0 4px;font-weight:700;font-size:15px;line-height:1.35;flex:none}
+.sum p span{display:block;font-size:13px;font-weight:600}
+#total{font:800 60px/1.05 var(--num);letter-spacing:-.02em;white-space:nowrap}
+#total.m{font-size:48px}#total.l{font-size:37px}
+#total small{font-size:.42em;letter-spacing:0;margin-left:2px}
+#budget{display:flex;align-items:center;gap:10px;width:100%;height:36px;font-size:14px;font-weight:700;text-align:left}
+#budget i{flex:1;height:8px;border-radius:8px;background:#17150f2b;overflow:hidden}
+#budget i::before{content:"";display:block;height:100%;width:var(--p,0%);background:var(--ink);border-radius:8px}
+#budget.over b{color:#a3160c}#budget.over i::before{background:#a3160c}
+#budget.none i{display:none}#budget.none span{text-decoration:underline;text-underline-offset:4px}
+
+#list{grid-row:2;scrollbar-width:none;margin:0;padding:0;list-style:none;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
+#list li:first-child{margin-top:auto}
+#list button{width:100%;min-height:44px;padding:4px 14px;display:flex;align-items:center;gap:10px;text-align:left;font-size:17px;border-top:1px solid var(--line)}
+#list em{font-style:normal;color:var(--sub);font-size:15px}
+#list b{margin-left:auto;font:800 20px/1 var(--num)}
+.chip{flex:none;min-width:46px;padding:4px 6px;border-radius:7px;background:var(--c);color:var(--on);font:800 14px/1.2 var(--num);text-align:center}
+#list [aria-pressed=true]{background:var(--key);box-shadow:inset 0 0 0 3px var(--c10)}
+#list .new button{animation:put .5s steps(1)}#list .new em{color:inherit}
+@keyframes put{0%{background:var(--tag);color:var(--ink)}}
+.empty{margin:auto;padding:0 28px;text-align:center;text-wrap:balance;color:var(--sub);font-size:15px}
+
+.entry{grid-row:3;min-height:56px;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:2px 14px;border-top:2px solid var(--fg)}
+#note{flex:1 1 0;margin:0;font-size:14px;line-height:1.4;color:var(--sub)}
+#note.say{color:var(--fg);font-weight:700}
+#act{flex:none;height:40px;padding:0 12px;border-radius:10px;background:var(--fg);color:var(--bg);font-weight:700;font-size:14px}
+#in{flex:none;max-width:100%;overflow:hidden;display:flex;justify-content:flex-end;align-items:baseline;font:800 36px/1.25 var(--num);white-space:pre}
+#in.m{font-size:27px}#in.l{font-size:20px}#in.s{font-size:15px}
+#in small{font-size:.62em;color:var(--sub);margin-left:.3em}
+#in::after{content:"";flex:none;align-self:center;width:3px;height:.85em;margin-left:4px;background:var(--c10);animation:blink 1.1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.no{animation:no .28s}
+@keyframes no{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+
+.pad{grid-row:4;--g:8px;--h:calc((clamp(min(312px,66cqh),52cqh,400px) - 48px)/4.74);padding:4px 8px calc(8px + env(safe-area-inset-bottom));display:grid;gap:var(--g);touch-action:none}
+.strip{display:flex;gap:var(--g);height:calc(var(--h)*.74)}
+.strip button{flex:1}
+.keys{display:grid;grid-template-columns:3fr 1.25fr;gap:var(--g)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,var(--h));gap:var(--g)}
+.rates{display:grid;grid-template-rows:repeat(4,var(--h));gap:var(--g)}
+.pad button{border-radius:14px;background:var(--key);color:var(--fg);font:800 28px/1 var(--num);touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.pad button{position:relative}.pad button::after{content:"";position:absolute;inset:calc(var(--g)/-2)}.pad button.on::after{inset:-7px}
+.strip button{font-size:24px}.strip .w{font-size:17px}
+.strip svg{width:28px;height:28px}
+.pad .rates button{background:var(--c);color:var(--on);gap:6px}
+.rates b{font-size:27px;line-height:1}
+.rates small{font:700 13px/1.15 var(--txt);white-space:nowrap}
+.rates .pre small{font:800 17px/1 var(--num)}.pad .rates .m small{font-size:14px}.pad .rates .l small{font-size:min(12.5px,3.4cqw);letter-spacing:-.03em}
+.pad button.on{filter:brightness(.84) saturate(1.1);transform:scale(.965)}
+.pad button:disabled{opacity:.32;cursor:default}
+.pad .cut button{background:var(--tag);color:var(--ink);font-size:21px}
+.pad .cut button.w2{grid-column:span 2;background:var(--key);color:var(--fg);font-size:18px}
+.pad .cut button.w1{background:var(--key);color:var(--fg);font-size:18px}
+.fix p{grid-column:span 3;margin:0;align-self:center;padding:0 6px;font-weight:700;line-height:1.35}
+.fix output{align-self:center;text-align:center;font:800 26px/1 var(--num)}
+.pad .fix .w3{grid-column:span 3;font-size:18px}
+.pad .fix .w2{grid-column:span 2;font-size:18px;background:var(--fg);color:var(--bg)}
+.pad .fix .del{font-size:18px;color:var(--bad)}
+.pad[data-hand=L] .strip{flex-direction:row-reverse}
+.pad[data-hand=L] .keys{grid-template-columns:1.25fr 3fr}
+.pad[data-hand=L] .rates{order:-1}
+@container app (max-width:350px){#total{font-size:50px}#total.m{font-size:40px}#total.l{font-size:31px}.rates small{font-size:13px;letter-spacing:-.03em}.rates .pre small{font-size:15px}}
+@container app (max-height:600px){
+ .band{display:grid;grid-template-columns:auto 1fr;column-gap:10px;padding-bottom:4px}
+ .tools{grid-column:span 2}.tools button{height:40px}
+ .sum{grid-area:2/2;justify-content:flex-end;margin-top:-6px;min-height:0}.sum p{display:none}
+ #total{font-size:46px}#total.m{font-size:36px}#total.l{font-size:28px}
+ #budget{grid-area:2/1;width:auto;height:44px;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;line-height:1.3;white-space:nowrap}#budget i{display:none}
+ #list button{min-height:40px}.entry{min-height:48px}}
+
+.sheet{grid-row:2/-1;scrollbar-width:thin;z-index:2;background:var(--bg);display:flex;flex-direction:column;gap:14px;padding:14px 14px calc(12px + env(safe-area-inset-bottom));overflow-y:auto}
+.sheet h3{margin:0;font-size:17px;line-height:1.4}
+.sheet p{margin:0;font-size:14px;line-height:1.6;color:var(--sub)}
+.sheet table{width:100%;border-collapse:collapse;font-size:16px}
+.sheet th,.sheet td{padding:8px 0;border-bottom:1px solid var(--line);text-align:right;font-weight:400}
+.sheet th:first-child,.sheet td:first-child{text-align:left}
+.sheet thead th{font-size:13px;color:var(--sub);padding:0 0 4px}
+.sheet td{font-family:var(--num);font-weight:800;font-variant-numeric:tabular-nums}
+.sheet .done{position:sticky;bottom:0;box-shadow:0 0 0 14px var(--bg);margin-top:auto;height:56px;flex:none;border-radius:14px;background:var(--fg);color:var(--bg);font-weight:700;font-size:17px}
+.pick{display:flex;gap:6px;background:var(--key);padding:4px;border-radius:14px}
+.pick button{flex:1;min-height:46px;padding:4px 6px;border-radius:11px;font-weight:700;font-size:15px;line-height:1.3}
+.pick [aria-pressed=true]{background:var(--fg);color:var(--bg)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* ---- ページ（スマホは「電卓」と「設計」を切り替え） ---- */
+body{display:flex;flex-direction:column}
+.bar{flex:none;display:flex;align-items:center;gap:8px;padding:calc(4px + env(safe-area-inset-top)) 10px 4px;background:var(--tag);color:var(--ink);--claude-color:#17150f}
+.bar nav{display:flex;flex:1;gap:4px}
+.bar nav button{min-height:44px;padding:0 16px;border-radius:99px;font-weight:700;font-size:15px}
+.bar nav [aria-pressed=true]{background:var(--ink);color:#fff}
+.stage,.plan{flex:1;min-height:0}
+.phone{height:100%}
+.cap{display:none}
+.plan{overflow-y:auto;overscroll-behavior:contain}
+body[data-view=calc] .plan,body[data-view=plan] .stage{display:none}
+
+.plan section{padding:0 max(18px,5vw);margin:0 0 56px}
+.plan section>*{max-width:680px}
+.plan h1{font:800 clamp(31px,4.6vw,46px)/1.22 var(--num);letter-spacing:-.01em;margin:30px 0 16px;text-wrap:balance}
+.plan h2{font:800 clamp(23px,2.7vw,29px)/1.35 var(--num);margin:0 0 12px;text-wrap:balance}
+.plan h3{font-size:17px;line-height:1.45;margin:0}
+.plan p{margin:0 0 14px;text-wrap:pretty}
+.plan h1,.plan h2,.plan h3,.points{word-break:keep-all;overflow-wrap:anywhere}
+.nb{white-space:nowrap}
+.plan small,.fine{font-size:14px;line-height:1.6;color:var(--sub)}
+.plan a{color:inherit;text-underline-offset:3px}
+.btn{min-height:46px;padding:0 18px;border-radius:12px;background:var(--fg);color:var(--bg);font-weight:700}
+.points{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:10px}
+.points li{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;font-weight:700;line-height:1.5}
+.points li>span{height:58px;border-radius:13px;background:var(--c);color:var(--on);display:grid;place-content:center;text-align:center;font:800 22px/1.15 var(--num)}
+.points li>span small{color:inherit;font:800 15px/1.2 var(--num)}
+
+.demo{list-style:none;padding:0;margin:0;border-top:2px solid var(--fg)}
+.demo li{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.demo p{margin:0;font-size:15px;line-height:1.55;color:var(--sub)}
+.demo .btn{grid-row:1/4;grid-column:2;min-width:76px;padding:0 12px}
+.ks{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.ks kbd{min-width:28px;padding:5px 7px;border-radius:7px;background:var(--key);font:800 15px/1.2 var(--num);text-align:center}
+.ks .r10,.ks .r8,.ks .r1,.ks .r0{background:var(--c);color:var(--on)}
+.ks .cut{background:var(--tag);color:var(--ink)}
+
+.zones{display:grid;grid-template-columns:1.3fr 1fr;grid-template-rows:auto auto minmax(150px,auto) auto;gap:6px;max-width:440px!important;margin:18px 0}
+.zones div{border-radius:14px;padding:12px 13px;font-size:14px;line-height:1.5}
+.zones b{display:block;font-size:17px;line-height:1.35}
+.zones .t{grid-column:span 2;background:var(--tag);color:var(--ink)}
+.zones .s{grid-column:span 2;background:var(--key)}
+.zones .d{grid-row:span 2;background:var(--key);display:flex;flex-direction:column;justify-content:center}
+.zones .r{background:var(--c8);color:#fff}
+.zones .c{background:var(--c0);color:var(--on0)}
+.zones[data-hand=L]{grid-template-columns:1fr 1.3fr}
+.zones[data-hand=L] .d{grid-column:2;grid-row:3/5}
+.zones[data-hand=L] .r{grid-column:1;grid-row:3}
+.zones[data-hand=L] .c{grid-column:1;grid-row:4}
+
+.cmp{list-style:none;padding:0;margin:18px 0 14px;border-top:2px solid var(--fg)}
+.cmp li{display:grid;grid-template-columns:76px 1fr;gap:4px 16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.mini{grid-row:1/4;display:grid;gap:3px;height:92px}
+.mini div{display:flex;gap:3px;flex:1}
+.mini i{flex:1;border-radius:3px;background:var(--rest)}
+.mini .w{flex:1.25}.mini .f{opacity:.55}
+.mini .r10,.mini .r8,.mini .r1,.mini .r0{background:var(--c)}
+.mini .add{background:var(--sub)}
+.gauge{display:grid;grid-template-columns:76px 1fr 68px;gap:10px;align-items:center;font-size:14px;line-height:1.3}
+.gauge b{font:800 17px/1 var(--num);white-space:nowrap;text-align:right}
+.track{position:relative;height:22px;display:flex;align-items:center}
+.track i{height:14px;border-radius:0 4px 4px 0;background:var(--rest)}
+.pickme .track i{background:var(--bar)}
+.track.ref::after{content:"";position:absolute;left:80%;top:-1px;bottom:-1px;border-left:2px dashed var(--c10)}
+
+.when{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px;max-width:520px!important;margin:18px 0}
+.when div{display:grid;gap:5px}
+.when p{margin:0 0 3px;min-height:2.8em;display:flex;flex-wrap:wrap;align-content:flex-end;font-size:14px;font-weight:700;line-height:1.4;word-break:keep-all}
+.when span{height:44px;border-radius:11px;background:var(--key);color:var(--sub);display:grid;place-content:center;font:800 17px/1 var(--num);white-space:nowrap}
+.when .r8,.when .r1{background:var(--c);color:var(--on)}
+
+.slip{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:18px 0}
+.paper{background:#f6f2e4;color:#17150f;padding:16px 16px 26px;font-size:15px;line-height:1.7;
+ clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),95% 100%,90% calc(100% - 9px),85% 100%,80% calc(100% - 9px),75% 100%,70% calc(100% - 9px),65% 100%,60% calc(100% - 9px),55% 100%,50% calc(100% - 9px),45% 100%,40% calc(100% - 9px),35% 100%,30% calc(100% - 9px),25% 100%,20% calc(100% - 9px),15% 100%,10% calc(100% - 9px),5% 100%,0 calc(100% - 9px))}
+.paper div{display:flex;justify-content:space-between;gap:10px}
+.paper .tot{border-top:1px dashed #17150f;margin-top:6px;padding-top:6px;align-items:baseline;font-weight:700}
+.paper .tot b{font:800 32px/1.1 var(--num)}
+.slip>div:not(.paper){align-self:center;font-size:15px;line-height:1.7}
+.slip s{font:800 28px/1.2 var(--num);text-decoration-thickness:3px;text-decoration-color:var(--bad)}
+
+.spec{width:100%;border-collapse:collapse;border-top:2px solid var(--fg)}
+.spec th,.spec td{padding:12px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;font-size:15px;line-height:1.65}
+.spec th{width:6.4em;padding-right:12px;font-weight:700}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:26px}
+.two ul{margin:8px 0 0;padding-left:1.2em}
+.two li{margin:0 0 5px;line-height:1.6}
+.plan section.ask{background:var(--tag);color:var(--ink);padding-block:36px;margin-bottom:44px}
+.ask ol{margin:0;padding-left:1.5em}
+.ask li{margin:0 0 12px;font-weight:700;line-height:1.55}
+.ask li span{display:block;font-weight:400;font-size:15px}
+.ask li:last-child{margin:0}
+.src{padding-left:1.2em;margin:0 0 14px;font-size:15px}
+.src li{margin:0 0 8px;line-height:1.55}
+
+@media (min-width:700px){
+ body{display:block;height:auto}
+ .bar{position:absolute;right:0;top:0;z-index:3;background:none;color:inherit;--claude-color:currentColor;padding:10px 16px}
+ .bar nav{display:none}
+ .stage{background:var(--tag);padding:30px 16px 22px;display:grid!important;justify-items:center;gap:14px;align-content:center}
+ .phone{width:410px;max-width:100%;height:min(820px,calc(100vh - 96px));border:10px solid #17150f;border-radius:46px;overflow:hidden}
+ .cap{display:block;margin:0;color:var(--ink);font-size:14px;font-weight:700;text-align:center;line-height:1.5}
+ .plan{display:block!important;overflow:visible;padding-top:20px}
+}
+@media (min-width:700px) and (max-height:740px){
+ .stage{padding-block:12px;gap:0}.cap{display:none}
+ .phone{height:calc(100vh - 24px);min-height:480px}
+}
+@media (min-width:1080px){
+ body{display:grid;grid-template-columns:minmax(470px,42vw) minmax(0,1fr);align-items:start}
+ .stage{position:sticky;top:0;height:100vh}
+ .plan section{padding-inline:clamp(40px,5vw,84px)}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-view="calc">
+
+<div class="bar">
+ <nav aria-label="表示の切り替え"><button type="button" id="v-calc" data-view="calc" aria-pressed="true">電卓</button><button type="button" id="v-plan" data-view="plan" aria-pressed="false">設計の説明</button></nav>
+ <claude-comment></claude-comment><claude-share></claude-share>
+</div>
+
+<section class="stage" aria-label="さわれる試作">
+ <div class="phone"><div class="calc">
+
+  <div class="band">
+   <div class="tools">
+    <button type="button" id="clear">空にする</button>
+    <span><button type="button" id="b-detail" data-sheet="detail" aria-expanded="false">内訳</button><button type="button" id="b-prefs" data-sheet="prefs" aria-expanded="false">設定</button></span>
+   </div>
+   <div class="sum"><p>レジでの合計<span id="count"></span></p><output id="total"></output></div>
+   <button type="button" id="budget"><span></span><i></i><b></b></button>
+  </div>
+
+  <ol id="list" aria-label="明細"></ol>
+
+  <div class="entry"><p id="note" role="status"></p><button type="button" id="act" hidden></button><output id="in" aria-label="入力中の金額"></output></div>
+
+  <div class="pad" data-hand="R">
+   <div class="strip">
+    <button type="button" data-k="÷" aria-label="割る">÷</button>
+    <button type="button" data-k="−" aria-label="引く">−</button>
+    <button type="button" data-k="割引" class="w">割引</button>
+    <button type="button" data-k="×" aria-label="かける、個数">×</button>
+    <button type="button" data-k="⌫" aria-label="1つ消す"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h13a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H10l-7-8z"/><path d="m13.5 11 6 6m0-6-6 6"/></svg></button>
+   </div>
+   <div class="keys">
+    <div class="grid" id="num"></div>
+    <div class="grid cut" id="cut" hidden></div>
+    <div class="grid fix" id="fix" hidden>
+     <p id="fix-t"></p>
+     <button type="button" data-k="e-" aria-label="1個へらす">−</button><output id="fix-q"></output><button type="button" data-k="e+" aria-label="1個ふやす">＋</button>
+     <button type="button" data-k="ecut" class="w3" id="fix-c"></button>
+     <button type="button" data-k="edel" class="del">削除</button><button type="button" data-k="eok" class="w2">できた</button>
+    </div>
+    <div class="rates" id="rates"></div>
+   </div>
+  </div>
+
+  <div class="sheet" id="detail" hidden>
+   <h3>レシートの内訳</h3>
+   <table><thead><tr><th>区分</th><th>税抜</th><th>税</th><th>税込</th></tr></thead><tbody id="rows"></tbody></table>
+   <h3>1円未満の扱い</h3>
+   <div class="pick" id="round"><button type="button" data-v="floor">切り捨て</button><button type="button" data-v="round">四捨五入</button><button type="button" data-v="ceil">切り上げ</button></div>
+   <p>税率ごとに合計してから、1回だけ端数を処理します。レシートと数円違うときは、ここを店に合わせてください。</p>
+   <button type="button" class="done" data-close>閉じる</button>
+  </div>
+
+  <div class="sheet" id="prefs" hidden>
+   <h3>持つ手</h3>
+   <div class="pick" id="hand"><button type="button" data-v="L">左手</button><button type="button" data-v="R">右手</button></div>
+   <h3>食品の税率</h3>
+   <div class="pick" id="when"><button type="button" data-v="0">今日の日付どおり</button><button type="button" data-v="1">2027年4月以降を試す</button></div>
+   <p>2027年4月1日になると「食品」の表示が8%キーから1%キーへ自動で移ります。キーの場所は変わりません。</p>
+   <h3>予算</h3>
+   <p>金額を打ってから、合計の下の「予算」を押すと決まります。</p>
+   <button type="button" class="done" data-close>閉じる</button>
+  </div>
+
+  <div class="sr" role="status" id="live"></div>
+ </div></div>
+ <p class="cap">キーを押すか、キーボードの数字でも打てます。</p>
+</section>
+
+<main class="plan">
+ <section>
+  <h1>税率キーを押すと、<wbr>そのまま<wbr>合計に<wbr>足される</h1>
+  <p>金額を打って、10%・8%・1%のどれかを押す。これで1品が税込の合計に入ります。税率の切り替えも「＝」もありません。例の10品は48タップで済み、標準の電卓で1品ずつ<span class="nb">「×1.08＋」</span>と打つ97タップの半分です。</p>
+  <ul class="points">
+   <li><span class="r8">8%<small>＋213円</small></span><div>押す前に、<wbr>足される<wbr>税込額が<wbr>キーに出る</div></li>
+   <li><span class="r10">10%<small>直す</small></span><div>税率を間違えたら、<wbr>正しい税率を<wbr>押し直すだけ</div></li>
+   <li><span class="r8">8%<small>×2</small></span><div>同じ税率を<wbr>もう一度押すと、<wbr>1個増える</div></li>
+  </ul>
+ </section>
+
+ <section>
+  <h2>押して確かめる</h2>
+  <p>「再生」を押すと、電卓がお手本どおりに動きます。自分で打っても同じ結果になります。</p>
+  <ul class="demo" id="demo"></ul>
+ </section>
+
+ <section>
+  <h2>置き場所は、<wbr>押す回数と<wbr>親指の<wbr>届きやすさで<wbr>決める</h2>
+  <p>毎回押すキーほど大きく、親指が自然に届く場所へ。間違って押すと困る物は遠くへ置きます。</p>
+  <div class="zones" id="zones" data-hand="R">
+   <div class="t"><b>見る場所</b>合計と明細。消すと困る「空にする」も、親指から遠いここへ</div>
+   <div class="s"><b>ときどき押す</b>親指に近いほうから ⌫、×、割引、−、÷。出番の多い順</div>
+   <div class="d"><b>毎回押す・数字</b>7-8-9が上の、いつもの電卓と同じ並び。見なくても打てる</div>
+   <div class="r"><b>毎回押す・税率</b>食品で使う8%と1%は、親指が楽に届くまん中の2段に</div>
+   <div class="c"><b>税込</b>角は打ちにくいので、出番の少ないキーを置く</div>
+  </div>
+  <p>2013年の観察調査では、スマホを片手で持つ人が約49%、その親指は右67%・左33%でした。左手用は左右を入れ替え、数字の並びは変えません。</p>
+  <button type="button" class="btn" id="flip">左手用にする</button>
+ </section>
+
+ <section>
+  <h2>ほかの配置との<wbr>違いは、<wbr>キーの高さと<wbr>切り替え忘れ</h2>
+  <p>例の10品を打った場合の比較です。タップ数は少ないほど、キーの高さは大きいほど楽に打てます。点線は、片手の親指で続けて打つときの目安9.6mmです。</p>
+  <ul class="cmp" id="cmp"></ul>
+  <p>AとBは、タップ数も親指の移動距離（136cmと133cm）もほぼ同じです。ただしBは段が1つ増えるぶんキーが低くなり、目安を下回ります。Cはさらに7タップ多く、税率の切り替え忘れに気づきにくいのが弱点です。</p>
+  <p>左右どちらの手でも同じ配置にしたいなら、Bが次の候補です。</p>
+  <p class="fine">例の10品（価格は見本）：牛乳238、食パン148、洗剤328、卵268、ビール218を2本、豚肉498の20%引き、玉ねぎ198、ティッシュ298、ヨーグルト138を3個、惣菜398の半額。6.1型のスマホのブラウザで開いた状態を想定し、キー部分の高さをどの案も352pxにそろえて計算しました。人が打って測った時間ではありません。</p>
+ </section>
+
+ <section>
+  <h2>2027年4月に<wbr>食品が1%に<wbr>なっても、<wbr>キーは<wbr>動かさない</h2>
+  <div class="when">
+   <div><p>2027年<wbr>3月31日まで</p><span>10%</span><span class="r8">8% 食品</span><span>1%</span></div>
+   <div><p>2027年4月1日〜<wbr>2029年3月31日</p><span>10%</span><span>8%</span><span class="r1">1% 食品</span></div>
+   <div><p>そのあと</p><span>10%</span><span class="r8">8% 食品</span><span>1%</span></div>
+  </div>
+  <p>酒・外食・日用品は10%のまま、定期購読の新聞は8%のままです。キーの場所と色はそのままで、日付を見て「食品」の表示だけを移します。</p>
+  <p>2027年2月から5月は、値札の税込価格がレジの税率と合わない店があります。2〜3月は1%の価格を先に、4〜5月は8%の価格を残して表示してよい決まりだからです。この時期は税抜の金額を打てば、合計がずれません。</p>
+  <button type="button" class="btn" id="april">4月からの動きを見る</button>
+ </section>
+
+ <section>
+  <h2>合計は<wbr>レシートと<wbr>同じ計算にする</h2>
+  <div class="slip">
+   <div class="paper"><div><span>食品 98円 × 3</span><span>294</span></div><div><span>8%の税</span><span>23</span></div><div class="tot"><span>合計</span><b>317円</b></div></div>
+   <div>1品ずつ税込にして足すと<br>105円 × 3 ＝ <s>315円</s><br>レシートと2円ずれます。</div>
+  </div>
+  <p>インボイス対応のレシートは、税率ごとに合計してから1回だけ端数を処理する決まりです。そこで明細には税抜の金額を出し、税は「内訳」に税率ごとにまとめます。切り捨て・四捨五入・切り上げは店によって違うので、選べます。</p>
+ </section>
+
+ <section>
+  <h2>作るときの決まり</h2>
+  <table class="spec"><tbody>
+   <tr><th scope="row">大きさ</th><td>数字と税率は、6.1型で高さ10mm以上。小さい端末でも約9mmを確保する。間は8pxあけ、すき間を押しても近いほうのキーが反応する</td></tr>
+   <tr><th scope="row">反応</th><td>指が触れた瞬間に入力する。前の指を離す前に次を打っても取りこぼさない。動きの演出中も入力を止めない</td></tr>
+   <tr><th scope="row">間違い</th><td>確認画面は出さず、必ず「元に戻す」を出す。⌫は、足したあとの商品も入力に戻せる</td></tr>
+   <tr><th scope="row">誤動作</th><td>キーの上では、ダブルタップの拡大・スクロール・文字選択を止める</td></tr>
+   <tr><th scope="row">電波</th><td>圏外の売り場でも動くようにする。かごの中身は端末の中だけに保存する</td></tr>
+   <tr><th scope="row">手ごたえ</th><td>Androidは振動も使う。iPhoneのブラウザは振動に対応していないので、色と動きで知らせる</td></tr>
+   <tr><th scope="row">見やすさ</th><td>税率は色だけでなく数字と場所でも示す。文字の明るさの差は4.5対1以上。暗い画面にも対応する</td></tr>
+  </tbody></table>
+ </section>
+
+ <section>
+  <h2>最初の版に入れるもの</h2>
+  <div class="two">
+   <div><h3>最初の版</h3><ul><li>税率3種と「税込」、押す前の税込額</li><li>個数、割引（5〜70%、重ねがけ）、円引き、クーポン</li><li>明細の直し、元に戻す、内訳、端数の設定</li><li>予算の残り、左手用、自動保存</li><li>圏外で使える、ホーム画面に置ける</li></ul></div>
+   <div><h3>あとから足せるもの</h3><ul><li>品名のメモと、買い物の記録</li><li>100gあたりの値段くらべ</li><li>「みりんは何%？」の検索</li><li>全品5%引きの日</li><li>前の税率の税込値札からの換算</li></ul></div>
+  </div>
+ </section>
+
+ <section class="ask">
+  <h2>決めてほしいこと</h2>
+  <ol>
+   <li>配置はA（右の列）で進めてよいですか<span>買い物中と同じ持ち方で、10品ほど打ってみてください。</span></li>
+   <li>ふだん行く店の値札は、税抜と税込のどちらが大きく書かれていますか<span>税込が多ければ、「税込」キーを打ちやすい段へ上げます。</span></li>
+   <li>「あとから足せるもの」で、最初から欲しいものはありますか</li>
+  </ol>
+ </section>
+
+ <section>
+  <h2>調べた資料</h2>
+  <ul class="src">
+   <li><a href="https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/0026008-127_leaflet.pdf">国税庁 飲食料品の消費税率引下げリーフレット</a>：1%の期間、新聞は8%のまま</li>
+   <li><a href="https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/0026008-127_qa.pdf">国税庁 同Q&amp;A（令和8年12月改訂）</a>：2〜5月の値札の特例</li>
+   <li><a href="https://www.nta.go.jp/taxes/shiraberu/zeimokubetsu/shohi/keigenzeiritsu/pdf/qa/57.pdf">国税庁 インボイスQ&amp;A 問57</a>：端数処理は税率ごとに1回</li>
+   <li><a href="https://www.microsoft.com/en-us/research/?p=155150">Parhiほか（2006）</a>：片手の親指で続けて打つなら9.6mm</li>
+   <li><a href="https://pubmed.ncbi.nlm.nih.gov/22858316/">Trudeauほか（2012）</a>：右手持ちでは右下の角が最も打ちにくい</li>
+   <li><a href="https://uxmatters.com/mt/archives/2013/02/how-do-users-really-hold-mobile-devices.php">Hoober（2013）</a>：片手持ち49%、右の親指67%・左33%</li>
+   <li><a href="https://www.macrumors.com/2017/10/24/ios-11-calculator-animation-bug/">MacRumors（2017）</a>：iPhoneの電卓が、演出中の連打を取りこぼした例</li>
+  </ul>
+  <p class="fine">国税庁の資料と論文は、検索結果に出た要旨と抜粋で確認しました。PDF全文は読んでいません。参考にしたアプリ8本とカシオの電卓は、調査メモ（calc/replica/recon.md）に載せています。</p>
+ </section>
+</main>
+
+<script id="calc-core">
+// ---- 計算だけ。画面には触らない（tests/check.js が読む） ----
+// 商品 = { e: 税抜（r=0なら税込）の式, q: 個数, ds: 割引%の並び, r: 税率 10|8|1|0 }
+const calc = {
+  clean: x => Math.round(x * 1e6) / 1e6,
+  // mode = 'floor' | 'round' | 'ceil'。マイナス（クーポン）は符号を外して丸める
+  yen(x, mode) { const v = Math[mode](calc.clean(Math.abs(x))); return x < 0 && v ? -v : v; },
+  trim: s => s.replace(/[×÷−.]+$/, ''),
+  // '198×3−50' → 544。×÷を先に計算する。計算できなければ null
+  value(s) {
+    const t = calc.trim(s); if (!t) return null;
+    const neg = t[0] === '−';
+    const v = (neg ? t.slice(1) : t).split('−').map(term => {
+      const a = term.split(/([×÷])/);
+      let x = +a[0];
+      for (let i = 1; i < a.length; i += 2) x = a[i] === '×' ? x * +a[i + 1] : x / +a[i + 1];
+      return x;
+    }).reduce((sum, x, i) => i ? sum - x : neg ? -x : x, 0);
+    return Number.isFinite(v) ? calc.clean(v) : null;
+  },
+  raw: it => it.ds.reduce((x, d) => x * (100 - d) / 100, calc.value(it.e) * it.q),
+  amount: (it, mode) => calc.yen(calc.raw(it), mode),
+  tax: (base, r, mode) => calc.yen(base * r / 100, mode),
+  // '198×3' は 198円が3個、として持つ
+  item(s, ds, q, r) {
+    const e = calc.trim(s), m = /^(−?[\d.]+)×([1-9]\d{0,2})$/.exec(e);
+    return m && q === 1 ? { e: m[1], q: +m[2], ds: [...ds], r } : { e, q, ds: [...ds], r };
+  },
+  // 税率ごとに合計してから、1回だけ端数処理する
+  totals(items, mode) {
+    const base = { 10: 0, 8: 0, 1: 0, 0: 0 }, tax = { 10: 0, 8: 0, 1: 0, 0: 0 };
+    let count = 0, sum = 0;
+    for (const it of items) { const a = calc.amount(it, mode); base[it.r] += a; if (a > 0) count += it.q; }
+    for (const r of [10, 8, 1, 0]) { tax[r] = calc.tax(base[r], r, mode); sum += base[r] + tax[r]; }
+    return { base, tax, count, sum };
+  },
+  // 飲食料品の税率: 2027-04-01 から 2029-03-31 までは 1%
+  foodRate(d) { const n = d.getFullYear() * 1e4 + (d.getMonth() + 1) * 100 + d.getDate(); return n >= 20270401 && n < 20290401 ? 1 : 8; },
+};
+</script>
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const RATES = [10, 8, 1, 0], NAME = { 10: '10%', 8: '8%', 1: '1%', 0: '税込' };
+const today = () => S.after ? new Date(2027, 3, 1) : new Date();
+const labels = d => { const food = calc.foodRate(d) === 1; return { 10: '日用品・酒', 8: food ? '新聞など' : '食品', 1: food ? '食品' : d.getFullYear() < 2028 ? '4月から食品' : '3月で終了', 0: 'そのまま足す' }; };
+const CUTS = [5, 10, 15, 20, 25, 30, 40, 50, 70];
+const fmt = n => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('ja-JP');
+const commas = s => s.replace(/\d+(\.\d*)?/g, m => { const [i, f] = m.split('.'); return (+i).toLocaleString('ja-JP') + (f === undefined ? '' : '.' + f); });
+const cutName = d => d === 50 ? '半額' : d + '%引';
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+// ---- 状態 ----
+const KEY = 'kaimono-dentaku-1';
+const SAMPLE = { items: [{ e: '238', q: 1, ds: [], r: 8 }, { e: '328', q: 1, ds: [], r: 10 }, { e: '138', q: 3, ds: [], r: 8 }], s: '198', ds: [], q: 1, budget: 2000, hand: 'R', round: 'floor', after: false, sample: true };
+const S = { ...structuredClone(SAMPLE), mode: 'num', sel: -1, sheet: '', note: null, fresh: -1 };
+let past = [], first = true, demo = null, demoNo = 0, lastBack = 0, lastRate = [0, 0];
+
+const kept = () => ({ items: S.items, s: S.s, ds: S.ds, q: S.q, budget: S.budget, hand: S.hand, round: S.round, after: S.after, sample: S.sample });
+function restore(o) {
+  if (!o || typeof o !== 'object') return;
+  const expr = /^−?\d[\d.]*([×÷−]\d[\d.]*)*$/, cuts = a => Array.isArray(a) ? a.filter(d => d > 0 && d < 100) : [];
+  const count = q => Number.isInteger(q) && q > 0 && q < 1000 ? q : 1;
+  if (Array.isArray(o.items)) S.items = o.items.filter(i => i && expr.test(i.e) && calc.value(i.e) !== null && RATES.includes(i.r)).map(i => ({ e: i.e, q: count(i.q), ds: cuts(i.ds), r: i.r }));
+  S.s = /^[\d.×÷−]{0,24}$/.test(o.s) ? o.s : ''; S.ds = cuts(o.ds); S.q = count(o.q);
+  S.budget = o.budget > 0 ? Math.floor(o.budget) : 0;
+  S.hand = o.hand === 'L' ? 'L' : 'R'; S.after = !!o.after; S.sample = o.sample === true;
+  S.round = ['floor', 'round', 'ceil'].includes(o.round) ? o.round : 'floor';
+}
+const mark = () => { past.push(JSON.stringify({ items: S.items, s: S.s, ds: S.ds, q: S.q, budget: S.budget, sample: S.sample })); if (past.length > 60) past.shift(); };
+const say = (text, act = '') => { S.note = { text, act }; };
+const no = text => { if (text) say(text); const e = $('.entry'); e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); };
+const idle = () => { S.mode = 'num'; S.sel = -1; };
+
+// ---- キーの働き ----
+function digit(d) {
+  if (S.mode !== 'num') idle();
+  if (S.ds.length) return no('割引のあとは、税率キーで足します');
+  const m = S.s.match(/[\d.]*$/)[0];
+  if (d === '.') { if (!m.includes('.')) S.s += m ? '.' : '0.'; return; }
+  if (m.replace(/\..*/, '').length + d.length > 7 && !m.includes('.') || S.s.length > 18) return no('桁が多すぎます');
+  if (m === '' && d === '00') return no();
+  if (m === '0') { if (d === '00') return; S.s = S.s.slice(0, -1); }
+  S.s += d;
+}
+function operator(o) {
+  if (S.mode !== 'num') idle();
+  // 割引のあとの「−50」「×3」は、割引後の金額から続ける
+  if (S.ds.length) { S.s = String(calc.clean(calc.raw(calc.item(S.s, S.ds, S.q, 0)))).replace('-', '−'); S.ds = []; S.q = 1; }
+  if (!S.s) {
+    if (o === '−') { S.s = '−'; return; }
+    if (o === '×' && S.items.length) { takeBack(); return operator(o); }
+    return no('先に金額を打ってください');
+  }
+  if (S.s === '−') return no();
+  if (S.s.length > 18) return no('式が長すぎます');
+  S.s = calc.trim(S.s) + o;
+}
+// 商品を入力に戻す（指定がなければ直前の商品）
+function takeBack(i = S.items.length - 1) {
+  mark();
+  const [it] = S.items.splice(i, 1), plain = /^−?[\d.]+$/.test(it.e);
+  S.s = plain && it.q > 1 ? it.e + '×' + it.q : it.e; S.q = plain ? 1 : it.q; S.ds = it.ds;
+}
+function back() {
+  const now = performance.now(), quick = now - lastBack < 450; lastBack = now;
+  if (S.mode !== 'num') return idle();
+  if (S.ds.length) S.ds.pop();
+  else if (S.s) { S.s = S.s.slice(0, -1); if (!S.s) S.q = 1; }
+  else if (S.items.length && !quick) { takeBack(); say('直前の商品を入力に戻しました'); }
+}
+function rate(r) {
+  const [t0, r0] = lastRate, now = performance.now(); lastRate = [now, r];
+  if (S.sel >= 0) { const it = S.items[S.sel]; if (it.r !== r) { mark(); it.r = r; } return; }
+  if (S.mode === 'cut') idle();
+  if (!S.s) {
+    const it = S.items.at(-1);
+    if (!it) return no('先に値札の金額を打ってください');
+    if (r === r0 && now - t0 < 110) return;                    // 指のふるえによる二度押し
+    mark();
+    if (it.r === r) { it.q++; say(`${commas(it.e)}円を${it.q}個にしました`, 'undo'); }
+    else { say(`${NAME[it.r]} を ${NAME[r]} に直しました`, 'undo'); it.r = r; }
+    S.fresh = S.items.length - 1; return;
+  }
+  const v = calc.value(S.s);
+  if (v === null) return no(/÷0*(\.0*)?$/.test(S.s) ? '0では割れません' : '金額を打ってください');
+  mark();
+  S.items.push(calc.item(S.s, S.ds, S.q, r));
+  S.s = ''; S.ds = []; S.q = 1; S.fresh = S.items.length - 1;
+}
+function openCut() {
+  if (S.mode === 'cut') return idle();
+  if (S.mode === 'fix') { S.mode = 'cut'; return; }
+  if (S.s && calc.value(S.s) !== null) { S.mode = 'cut'; S.sel = -1; return; }
+  if (!S.s && S.items.length) { S.mode = 'cut'; S.sel = S.items.length - 1; return; }
+  no('先に金額を打ってください');
+}
+function cut(d) {
+  const i = S.sel; idle();
+  if (d === 'no') return;
+  if (d === 'yen') { if (i >= 0) { if (S.s) return no('入力中の金額を先に足してください'); takeBack(i); } return operator('−'); }
+  if (i < 0) { S.ds.push(+d); return; }
+  mark(); S.items[i].ds.push(+d); S.fresh = i; say(`${cutName(+d)}にしました`, 'undo');
+}
+function fix(k) {
+  const it = S.items[S.sel]; if (!it) return idle();
+  if (k === 'ok') return idle();
+  if (k === 'cut') { if (it.ds.length) { mark(); it.ds = []; } else S.mode = 'cut'; return; }
+  mark();
+  if (k === '+') it.q = Math.min(999, it.q + 1);
+  if (k === '-') it.q = Math.max(1, it.q - 1);
+  if (k === 'del') { S.items.splice(S.sel, 1); idle(); say(`${commas(it.e)}円の商品を消しました`, 'undo'); }
+}
+function press(k) {
+  S.note = null; S.sheet = ''; S.fresh = -1;
+  if (/^[\d.]/.test(k)) digit(k);
+  else if ('÷−×'.includes(k)) operator(k);
+  else if (k === '⌫') back();
+  else if (k === '割引') openCut();
+  else if (k[0] === 'r') rate(+k.slice(1));
+  else if (k[0] === 'd') cut(k.slice(1));
+  else if (k[0] === 'e') fix(k.slice(1));
+  render();
+}
+function undo() { if (past.length) { Object.assign(S, JSON.parse(past.pop())); idle(); say('元に戻しました'); render(); } }
+
+// ---- 画面 ----
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const key = (k, text, cls) => { const b = el('button', cls, text); b.type = 'button'; b.dataset.k = k; return b; };
+$('#num').append(...'7 8 9 4 5 6 1 2 3 00 0 .'.split(' ').map(k => key(k, k)));
+$('#cut').append(...CUTS.map(d => key('d' + d, cutName(d))), key('dyen', '円引き', 'w1'), key('dno', 'やめる', 'w2'));
+$('#rates').append(...RATES.map(r => { const b = key('r' + r, undefined, 'r' + r); b.append(el('b', '', NAME[r]), el('small')); return b; }));
+const size = (e, n, a, b) => { e.classList.toggle('m', n > a && n <= b); e.classList.toggle('l', n > b); };
+
+function render() {
+  if (S.sample && !S.items.length) { S.sample = false; if (S.budget === SAMPLE.budget) S.budget = 0; }   // 見本がなくなったら、見本の予算も外す
+  const t = calc.totals(S.items, S.round), label = labels(today());
+  const now = S.s ? calc.value(S.s) : null, ent = now === null ? null : calc.item(S.s, S.ds, S.q, 0);
+  const shown = S.mode !== 'num' && S.sel >= 0 ? S.items[S.sel] : ent;
+
+  const total = $('#total'), sum = fmt(t.sum);
+  total.replaceChildren(sum, el('small', '', '円')); size(total, sum.length, 6, 8);
+  $('#count').textContent = `税込・${t.count}点`;
+
+  const bg = $('#budget'), left = S.budget - t.sum;
+  bg.className = S.budget ? left < 0 ? 'over' : '' : 'none';
+  bg.children[0].textContent = S.budget ? `予算 ${fmt(S.budget)}円` : '予算を決める';
+  bg.children[1].style.setProperty('--p', S.budget ? Math.max(0, Math.min(100, t.sum / S.budget * 100)) + '%' : '0%');
+  bg.children[2].textContent = S.budget ? left < 0 ? `${fmt(-left)}円オーバー` : `あと ${fmt(left)}円` : '';
+
+  const list = $('#list');
+  list.replaceChildren(...S.items.map((it, i) => {
+    const li = el('li', i === S.fresh ? 'new' : ''), b = el('button'), ex = el('span', '', it.q > 1 || it.ds.length || /[×÷−]/.test(it.e.slice(1)) ? commas(it.e) : '');
+    b.type = 'button'; b.dataset.i = i; b.setAttribute('aria-pressed', i === S.sel && S.mode !== 'num');
+    if (it.q > 1) ex.append(' × ' + it.q);
+    if (it.ds.length) ex.append(' ', el('em', '', it.ds.map(cutName).join(' ')));
+    b.append(el('span', 'chip r' + it.r, NAME[it.r]), ex, el('b', '', fmt(calc.amount(it, S.round))));
+    li.append(b); return li;
+  }));
+  if (!S.items.length) list.append(el('li', 'empty', S.s ? '' : '値札の金額を打って、税率を押すと合計に足されます'));
+  const target = S.mode !== 'num' && S.sel >= 0 ? list.children[S.sel] : list.lastElementChild;
+  if (target) { const a = target.offsetTop - list.offsetTop; if (a < list.scrollTop) list.scrollTop = a; else if (a + target.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = a + target.offsetHeight - list.clientHeight; }
+
+  const inp = $('#in'), note = $('#note'), last = S.items.at(-1);
+  const expr = S.s ? (S.q > 1 ? `(${commas(S.s)})×${S.q}` : commas(S.s)) + (S.ds.length ? ' ' + S.ds.map(cutName).join(' ') : '') : '';
+  inp.replaceChildren(expr);
+  if (ent && (/[×÷−]/.test(S.s.slice(1)) || S.ds.length)) inp.append(el('small', '', '＝' + calc.clean(calc.raw(ent)).toLocaleString('ja-JP', { maximumFractionDigits: 2 }).replace('-', '−')));
+  size(inp, inp.textContent.length, 9, 15); inp.classList.toggle('s', inp.textContent.length > 22); inp.hidden = !!S.note && !S.s;
+  note.className = S.note ? 'say' : '';
+  note.textContent = S.note ? S.note.text : S.s || !last || S.mode !== 'num' ? '' : `もう一度 ${NAME[last.r]} で＋1個。ほかの税率で直せます`;
+  $('#act').hidden = !S.note?.act; $('#act').textContent = S.note?.act === 'home' ? innerWidth < 700 ? '説明に戻る' : '自分のかごに戻る' : '元に戻す';
+
+  for (const r of RATES) {
+    const b = $('#rates .r' + r), sm = b.lastChild, a = shown && calc.amount(shown, S.round), v = shown && a + calc.tax(a, r, S.round);
+    b.classList.toggle('pre', !!shown);
+    sm.textContent = shown ? (S.sel >= 0 || v < 0 ? '' : '＋') + fmt(v) + '円' : label[r];
+    size(b, shown ? sm.textContent.length : 0, 7, 9);
+    const does = S.sel >= 0 ? `${NAME[r]}に直す` : shown || !last ? r ? `${NAME[r]}で足す` : '税込の金額をそのまま足す' : last.r === r ? `直前の${NAME[r]}の商品を1個ふやす` : `直前の商品を${NAME[r]}に直す`;
+    b.setAttribute('aria-label', `${does}、${sm.textContent}`);
+  }
+  $('#num').hidden = S.mode !== 'num'; $('#cut').hidden = S.mode !== 'cut'; $('#fix').hidden = S.mode !== 'fix';
+  for (const b of $$('.strip button')) b.disabled = S.mode === 'fix' && b.dataset.k !== '割引' || S.mode === 'cut' && !['割引', '⌫'].includes(b.dataset.k);
+  if (S.mode === 'fix') {
+    const it = S.items[S.sel];
+    $('#fix-t').textContent = `${commas(it.e)}円の商品を直す。税率は${S.hand === 'R' ? '右' : '左'}のキーで変えられます`;
+    $('#fix-q').textContent = it.q + '個'; $('[data-k="e-"]').disabled = it.q < 2;
+    $('#fix-c').textContent = it.ds.length ? `${it.ds.map(cutName).join(' ')}をやめる` : '割引をつける';
+  }
+  $('.pad').dataset.hand = $('#zones').dataset.hand = S.hand;
+  $('#flip').textContent = S.hand === 'R' ? '左手用にする' : '右手用に戻す';
+
+  for (const q of ['#list', '.entry', '.pad']) $(q).hidden = !!S.sheet;
+  for (const id of ['detail', 'prefs']) { $('#' + id).hidden = S.sheet !== id; $('#b-' + id).setAttribute('aria-expanded', S.sheet === id); }
+  for (const [id, v] of [['round', S.round], ['hand', S.hand], ['when', S.after ? '1' : '0']]) for (const b of $$(`#${id} button`)) b.setAttribute('aria-pressed', b.dataset.v === v);
+  $('#rows').replaceChildren(...RATES.filter(r => t.base[r] || S.items.some(i => i.r === r)).map(r => row(NAME[r] + (r ? '対象' : 'で入力'), r ? t.base[r] : null, r ? t.tax[r] : null, t.base[r] + t.tax[r])),
+    row('合計', null, t.tax[10] + t.tax[8] + t.tax[1], t.sum));
+  $('#live').textContent = `合計 ${sum}円`;
+  if (!demo) try { localStorage.setItem(KEY, JSON.stringify(kept())); } catch { /* 保存できない環境でも動かす */ }
+}
+const row = (name, ...cells) => { const tr = el('tr'); const th = el('th', '', name); th.scope = 'row'; tr.append(th, ...cells.map(c => el('td', '', c === null ? '' : fmt(c)))); return tr; };
+
+// ---- 入力の受け口。触れた瞬間に打つ（clickを待つと、2本指で重ねて打ったときに抜ける） ----
+const pad = $('.pad'), held = new Map(); let hold = 0, released = -1e9;
+const user = k => {
+  if (demo) stopDemo();
+  if (first && S.sample && S.s === SAMPLE.s && /^\d/.test(k)) S.s = '';   // 見本の金額の続きに打たせない
+  first = false; press(k);
+  try { navigator.vibrate?.(k[0] === 'r' ? 20 : 8); } catch { /* 非対応 */ }
+};
+pad.addEventListener('pointerdown', e => {
+  const b = e.target.closest('button[data-k]'); if (!b || b.disabled || e.button) return;
+  held.get(e.pointerId)?.classList.remove('on'); b.classList.add('on'); held.set(e.pointerId, b);
+  const had = S.s.length; user(b.dataset.k);
+  clearTimeout(hold);
+  if (b.dataset.k === '⌫' && had > 1) hold = setTimeout(() => { S.s = ''; S.ds = []; S.q = 1; lastBack = performance.now(); render(); }, 500);
+});
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => {
+  const b = held.get(e.pointerId); if (!b) return;
+  clearTimeout(hold); held.delete(e.pointerId); released = performance.now(); setTimeout(() => b.classList.remove('on'), 70);
+});
+// キーボードや読み上げ機能の決定は click だけが来る。指で押した直後の click は、割引などに切り替わって
+// 別のキーに届くことがあるので捨てる
+pad.addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b && !held.size && performance.now() - released > 600) user(b.dataset.k); });
+pad.addEventListener('contextmenu', e => e.preventDefault());
+pad.addEventListener('mousedown', e => e.preventDefault());   // マウスで押したキーに焦点を残さない
+
+const visible = () => $('.calc').offsetParent !== null;
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || !visible()) return;
+  const onButton = document.activeElement?.matches('button,a');
+  const k = /^[\d.]$/.test(e.key) ? e.key : { '*': '×', x: '×', '/': '÷', '-': '−', '%': '割引', Backspace: '⌫', '+': 'r0', Enter: onButton ? '' : 'r' + calc.foodRate(today()) }[e.key];
+  if (e.key === 'Escape') { S.sheet = ''; idle(); return render(); }
+  if (k) { e.preventDefault(); if (onButton) document.activeElement.blur(); user(k); }   // 打ち始めたら、次の Enter は税率キーにする
+});
+
+$('#list').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (demo) return; const i = +b.dataset.i; if (S.sel === i && S.mode !== 'num') idle(); else { S.sel = i; S.mode = 'fix'; } S.note = null; S.fresh = -1; render(); });
+$('#act').addEventListener('click', () => demo ? stopDemo(true) : undo());
+$('#clear').addEventListener('click', () => {
+  if (demo) return stopDemo();
+  if (!S.items.length && !S.s) { no('かごは空です'); return render(); }
+  mark(); const n = S.items.length; S.items = []; S.s = ''; S.ds = []; S.q = 1; idle(); S.sheet = ''; say(n ? `${n}行を消しました` : '入力を消しました', 'undo'); render();
+});
+$('#budget').addEventListener('click', () => {
+  if (demo) return stopDemo();
+  const v = S.s ? calc.value(S.s) : null;
+  if (v > 0) { mark(); S.budget = Math.floor(v); S.s = ''; S.ds = []; S.q = 1; say(`予算を${fmt(S.budget)}円にしました`, 'undo'); }
+  else if (S.budget) { mark(); S.budget = 0; say('予算を外しました', 'undo'); }
+  else no('先に予算の金額を打ってください');
+  idle(); render();
+});
+for (const b of $$('[data-sheet]')) b.addEventListener('click', () => { idle(); S.sheet = S.sheet === b.dataset.sheet ? '' : b.dataset.sheet; render(); });
+for (const b of $$('[data-close]')) b.addEventListener('click', () => { S.sheet = ''; render(); });
+const choose = (id, f) => $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (b) { f(b.dataset.v); render(); } });
+choose('#round', v => { S.round = v; }); choose('#hand', v => { S.hand = v; }); choose('#when', v => { S.after = v === '1'; });
+
+// ---- 設計の説明 ----
+const DEMOS = [
+  ['食品を1つ', '1 9 8 r8', '198円が、税込213円で合計に入る'],
+  ['税率を混ぜる', '1 9 8 r8 2 9 8 r10 1 2 0 r1', '切り替えなしで、打った順に足していける'],
+  ['同じ物を3個', '1 3 8 r8 r8 r8', '「×」を使って 138×3 と打ってもよい'],
+  ['20%引きのシール', '4 9 8 割引 d20 r8', '割引を押すと、数字キーの場所に割引率が出る'],
+  ['税率を押し間違えた', '3 2 8 r8 r10', '正しい税率を1回押せば直る'],
+  ['金額を打ち間違えた', '1 8 9 r8 ⌫ ⌫ ⌫ 9 8 r8', '⌫で、足したあとの商品も入力に戻る'],
+  ['値札が税込だった', '2 1 3 r0', '「税込」は、その金額のまま足す'],
+  ['500円のクーポン', '1 9 8 0 r8 − 5 00 r0', '「−」から打つと、合計から引ける'],
+  ['4月からの食品', '1 9 8 r1', '「食品」が1%キーに移りました', true],   // 一覧には出さず、2027年4月の説明から再生する
+];
+const chip = k => { const c = /^r\d/.test(k) ? k : k[0] === 'd' ? 'cut' : ''; return el('kbd', c, c === 'cut' ? cutName(+k.slice(1)) : c ? NAME[k.slice(1)] : k); };
+$('#demo').append(...DEMOS.slice(0, -1).map(([name, keys, text], i) => {
+  const li = el('li'), ks = el('div', 'ks'), b = el('button', 'btn', '再生'), list = keys.split(' ');
+  b.type = 'button'; b.setAttribute('aria-label', `「${name}」を再生`); b.addEventListener('click', () => play(i));
+  ks.append(...list.map(chip)); li.append(el('h3', '', `${name}（${list.length}タップ）`), ks, el('p', '', text), b); return li;
+}));
+
+async function play(i) {
+  stopDemo();
+  const id = ++demoNo, [, keys, text, april] = DEMOS[i]; demo = { keep: kept(), past };
+  past = []; Object.assign(S, { items: [], s: '', ds: [], q: 1, budget: 0, sheet: '', note: null, fresh: -1, after: april || S.after }); idle(); render();
+  view('calc'); if (innerWidth >= 700 && innerWidth < 1080) $('.stage').scrollIntoView({ block: 'start' });
+  if (april) await wait(1000);   // 数字を打つ前の「食品」の表示を見せる
+  for (const k of keys.split(' ')) {
+    await wait(/^[rd]/.test(k) ? 750 : k === '⌫' ? 620 : 360); if (id !== demoNo || !demo) return;
+    const b = $(`.pad [data-k="${k}"]`); b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 200); press(k);
+  }
+  await wait(1100); if (id !== demoNo || !demo) return;
+  say(april ? text : 'お手本はここまで', 'home'); render();
+}
+function stopDemo(home) {
+  if (!demo) return;
+  const d = demo; demo = null; demoNo++; restore(d.keep); past = d.past; idle(); S.note = null; S.fresh = -1; render();
+  if (home && innerWidth < 700) view('plan');
+}
+
+// 配置案の比較。数字は tests/layouts.js の計算結果。目安の点線は 9.6mm（目盛り12mmの80%）
+const s5 = Array(5).fill('f'), d3 = ['', '', ''];
+const PLANS = [
+  ['A 右の列に税率キー（推奨）', '税率を押すと足される', 48, 11.2, [s5, [...d3, 'w r10'], [...d3, 'w r8'], [...d3, 'w r1'], [...d3, 'w r0']]],
+  ['B 下の段に税率キー', '税率を押すと足される', 48, 9.0, [s5, d3, d3, d3, d3, ['r10', 'r8', 'r1', 'r0']]],
+  ['C 税率を切り替えて「追加」', '税率を選び、金額、追加の順に押す', 55, 9.0, [s5, ['r10', 'r8', 'r1'], [...d3, 'w f'], [...d3, 'w f'], [...d3, 'w add'], [...d3, 'w f']]],
+  ['標準の電卓', '1品ずつ「×1.08＋」「×1.1＋」と打つ', 97, 10.6, [['f', 'f', 'f', 'add'], [...d3, 'add'], [...d3, 'add'], [...d3, 'add'], [...d3, 'add']]],
+];
+const gauge = (name, value, unit, max, ref) => { const g = el('div', 'gauge'), t = el('div', 'track' + (ref ? ' ref' : '')), i = el('i'); i.style.width = value / max * 100 + '%'; t.append(i); g.append(el('span', '', name), t, el('b', '', value.toFixed(unit ? 1 : 0) + unit)); return g; };
+$('#cmp').append(...PLANS.map(([name, how, taps, mm, rows], n) => {
+  const li = el('li', n ? '' : 'pickme'), mini = el('div', 'mini'), head = el('div');
+  mini.setAttribute('aria-hidden', 'true');
+  mini.append(...rows.map(r => { const d = el('div'); d.append(...r.map(c => el('i', c))); return d; }));
+  head.append(el('h3', '', name), el('small', '', how));
+  li.append(mini, head, gauge('タップ数', taps, '', 97), gauge('キーの高さ', mm, 'mm', 12, true)); return li;
+}));
+$('#flip').addEventListener('click', () => { S.hand = S.hand === 'R' ? 'L' : 'R'; render(); });
+$('#april').addEventListener('click', () => play(DEMOS.length - 1));
+
+const view = v => { document.body.dataset.view = v; for (const b of $$('.bar [data-view]')) b.setAttribute('aria-pressed', b.dataset.view === v); if (v === 'calc') render(); };
+for (const b of $$('.bar [data-view]')) b.addEventListener('click', () => view(b.dataset.view));
+
+// ---- 起動。前回のかごを戻す ----
+const hot = window.claude?.hot;
+const start = d => { let o = d && d.items ? d : null; if (!o) try { o = JSON.parse(localStorage.getItem(KEY)); } catch { /* 初回 */ } restore(o?.items ? o : SAMPLE); if (S.sample) say('見本です。消すには「空にする」'); render(); };
+hot?.snapshot?.(() => demo ? demo.keep : kept());
+if (hot?.ready) hot.ready(start); else start(hot?.data);
+}
+</script>
+</body>
+</html>
