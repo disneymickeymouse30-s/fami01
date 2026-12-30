@@ -1,5 +1,6 @@
-// 使い方: node calc/tests/layouts.js
-// キー配置の案を、同じ買い物（例の10品）を打ったときのタップ数と親指の移動距離で比べる。
+// 使い方: node calc/tests/layouts.js [食品の税率。書かなければ 8%、2027年4月からは 1%]
+// 1) キー配置の案を、同じ買い物（例の10品）を打ったときのタップ数と親指の移動距離で比べる。
+// 2) 右の列の並びを変えて、「税込」を何段目に置くと楽かを比べる。
 // 端末は幅390px、1px=0.166mm（6.1型・460ppi・3倍表示）。どの案もテンキー部の高さは同じ。
 // 距離はキーの中心から中心までの直線。実測ではなく、配置どうしを比べるための目安。
 const MM = 25.4 / 460 * 3, W = 390, PAD = 8, GAP = 8, H = 352;
@@ -19,12 +20,14 @@ function grid(rows) {
 const c4 = [1, 1, 1, 1.25];
 const strip = { k: ['÷', '−', '割引', '×', '⌫'], h: .74 };
 
+// 数字の右に税率キーを縦に並べる。o は上からの順
+const column = o => ({
+  at: grid([strip, { k: ['7', '8', '9', o[0]], w: c4, h: 1 }, { k: ['4', '5', '6', o[1]], w: c4, h: 1 },
+    { k: ['1', '2', '3', o[2]], w: c4, h: 1 }, { k: ['00', '0', '.', o[3]], w: c4, h: 1 }]),
+  item: (d, r) => [...d, r],
+});
 const plans = {
-  'A 右列に税率キー（推奨）': {
-    at: grid([strip, { k: ['7', '8', '9', '10%'], w: c4, h: 1 }, { k: ['4', '5', '6', '8%'], w: c4, h: 1 },
-      { k: ['1', '2', '3', '1%'], w: c4, h: 1 }, { k: ['00', '0', '.', '税込'], w: c4, h: 1 }]),
-    item: (d, r) => [...d, r],
-  },
+  'A 右列に税率キー（採用）': column(['10%', '8%', '税込', '1%']),
   'B 下段に税率キー': {
     at: grid([strip, { k: ['7', '8', '9'], h: 1 }, { k: ['4', '5', '6'], h: 1 }, { k: ['1', '2', '3'], h: 1 },
       { k: ['00', '0', '.'], h: 1 }, { k: ['10%', '8%', '1%', '税込'], h: 1 }]),
@@ -80,4 +83,16 @@ for (const [name, p] of Object.entries(plans)) {
     '数字キーmm': `${(key.w * MM).toFixed(1)}×${(key.h * MM).toFixed(1)}`, '税率キーmm': `${(tax.w * MM).toFixed(1)}×${(tax.h * MM).toFixed(1)}` };
 }
 console.table(out);
+
+// ---- 「税込」を右の列の何段目に置くか ----
+// 98円・198円のような値札を、食品7割・日用品3割で打つ。数字は10品あたりの親指の移動cm
+const tags = [68, 78, 88, 98, 98, 108, 118, 128, 138, 148, 158, 168, 178, 188, 198, 198, 198, 218, 228, 238, 248, 258, 268, 278, 298, 298, 328, 348, 358, 378, 398, 398, 448, 498, 498, 598, 698, 798, 980, 1280];
+const shop = share => Array.from({ length: 20000 }, () => {
+  const r = rnd() < .7 ? food : '10%', n = tags[Math.floor(rnd() * tags.length)];
+  return rnd() < share ? ['', String(Math.floor(n * (100 + parseInt(r)) / 100)).match(/00|./g), '税込'] : ['', String(n).match(/00|./g), r];
+});
+const shops = { 全部税込の値札: shop(1), '税込8割': shop(.8), 半々: shop(.5), 全部税抜の値札: shop(0) }, where = {};
+for (const o of ['10% 8% 1% 税込', '10% 8% 税込 1%', '10% 税込 8% 1%', '税込 10% 8% 1%', '10% 1% 税込 8%'])
+  where[o] = Object.fromEntries(Object.entries(shops).map(([name, list]) => [name, +(run(column(o.split(' ')), list).cm / list.length * 10).toFixed(0)]));
+console.log(`「税込」を何段目に置くか（右の列、上から。食品は${food}）`); console.table(where);
 module.exports = { plans, basket, run };

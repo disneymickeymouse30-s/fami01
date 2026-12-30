@@ -87,6 +87,7 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
   }
   // ドット絵はふちの3pxをキーの外に描くので、デザインどうしは中心の場所で比べる
   const mid = ([x, y, w, h]) => [x + w / 2, y + h / 2], same = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => Math.hypot(mid(a[k])[0] - mid(b[k])[0], mid(a[k])[1] - mid(b[k])[1]) < 1.5);
+  const rows = (at, side) => side.map(n => Object.keys(at).find(k => /^r\d/.test(k) && Math.abs(mid(at[k])[1] - mid(at[n])[1]) < 1.5));   // 数字の横にある税率キー
   const keyAt = async p => { await p.waitForFunction(() => !document.querySelector('#calc .pad .on')); return p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#calc .pad button')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [e.dataset.k, [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]]; }))); };
 
   const parts = {
@@ -95,7 +96,7 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
       eq([await p.see(), await p.txt('.budget'), await p.txt('.empty')], [{ total: '0円', in: '', note: '', list: [] }, '予算を決める', '値札の金額を打って、\n税率を押すと合計に足されます'], 'はじめて開くと、かごは空で、使い方が出る');
       ok(await p.isVisible('#calc .wear') && await p.isVisible('#calc [data-k="5"]'), 'はじめて開いたときは、5つのデザインを選ぶ所が開いている'); await p.shot('first');
       await p.keys('1 9 8'); eq([await p.isVisible('#calc .wear'), (await p.see()).in], [false, '198'], '選ばずに打ち始めても、そのまま使える');
-      eq(await p.rates(), ['＋217円', '＋213円', '＋199円', '＋198円'], '198を打つと、各キーに足される税込額が出る');
+      eq(await p.rates(), ['＋217円', '＋213円', '＋198円', '＋199円'], '198を打つと、各キーに足される税込額が出る');
       await p.key('r8'); await p.reload(); eq([await p.isVisible('#calc .wear'), (await p.see()).list], [false, ['8% 198']], '2回目からはすぐに電卓が出て、かごも残っている');
       const q = await open(); eq([(await q.see()).total, await q.txt('.count'), await q.txt('.budget b')], ['1,064円', '税込・5点', 'あと 936円'], '合計と、点数と、予算の残り');
       await q.act('.clear'); eq([(await q.see()).total, await q.txt('.budget b')], ['0円', 'あと 2,000円'], '空にしても、予算は残る'); await q.act('.act'); eq((await q.see()).total, '1,064円', '元に戻すと、かごが戻る');
@@ -229,24 +230,35 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
       await p.fresh(); await p.waitForTimeout(650); await p.focus('#calc [data-k="7"]'); await p.keyboard.press('Space'); eq((await p.see()).in, '7', '読み上げ機能やキーボードの決定でも、1回だけ入る');
     },
 
+    async 色の見分け() {
+      // 右の列で上下に並ぶ2つの色を、赤と緑が見分けにくい人の見え方に直して比べる（OKLabの差×100。8以上なら見分けられる）
+      const p = await open(), SEE = { ふつう: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], P型: [[.152, 1.053, -.205], [.115, .786, .099], [-.004, -.048, 1.052]], D型: [[.367, .861, -.228], [.280, .673, .047], [-.012, .043, .969]] };
+      const lab = (c, m) => { const v = c.map(x => (x /= 255) <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4), [r, g, b] = m.map(w => Math.min(1, Math.max(0, w[0] * v[0] + w[1] * v[1] + w[2] * v[2]))), [l, a, s] = [[.4122, .5363, .0514], [.2119, .6807, .1074], [.0883, .2817, .6300]].map(w => Math.cbrt(w[0] * r + w[1] * g + w[2] * b)); return [.2105 * l + .7936 * a - .0041 * s, 1.978 * l - 2.4286 * a + .4506 * s, .0259 * l + .7828 * a - .8087 * s]; };
+      for (const id of SKINS) {
+        const c = await p.evaluate(id => { document.querySelector(`#calc .faces [data-id=${id}]`).click(); return [...document.querySelectorAll('#calc .rates button')].map(e => getComputedStyle(e).backgroundColor.match(/\d+/g).slice(0, 3).map(Number)); }, id), near = [];
+        for (const [who, m] of Object.entries(SEE)) for (let i = 1; i < 4; i++) near.push([Math.round(100 * Math.hypot(...lab(c[i - 1], m).map((x, j) => x - lab(c[i], m)[j]))), who, i]); near.sort((a, b) => a[0] - b[0]);
+        ok(c.length === 4 && near[0][0] >= 8, `${id}: 上下に並ぶ税率キーの色は、赤と緑が見分けにくい人にも区別できる（いちばん近い所で差${near[0][0]}、${near[0][1]}、上から${near[0][2]}つ目の境目）`);
+      }
+    },
+
     async 左手() {
       const p = await open(), R = await keyAt(p); await p.act('[data-sheet=prefs]'); await p.shot('prefs'); await p.act('[data-set=hand] [data-v=L]'); await p.act('.prefs .done'); const L = await keyAt(p); await p.shot('left');
-      ok(R.r8[0] > R[9][0] && L.r8[0] < L[7][0], '左手用は、税率キーが左に来る'); ok(L[7][0] < L[8][0] && L[8][0] < L[9][0], '数字の並びは変わらない');
+      ok(R.r8[0] > R[9][0] && L.r8[0] < L[7][0], '左手用は、税率キーが左に来る'); ok(L[7][0] < L[8][0] && L[8][0] < L[9][0], '数字の並びは変わらない'); eq(rows(L, ['7', '4', '1', '00']), rows(R, ['9', '6', '3', '.']), '左手用でも、税率キーの上からの順は同じ');
       ok(R['⌫'][0] > R['÷'][0] && L['⌫'][0] < L['÷'][0], '左手用は、⌫も左に来る');
     },
 
     async 食品の税率が変わる日() {
       const p = await open({ timezoneId: 'Asia/Tokyo' }, undefined, p => p.clock.setFixedTime('2027-03-31T23:59:00+09:00')); await p.fresh();
-      const at = await keyAt(p), old = ['日用品・酒', '食品', '4月から食品', 'そのまま足す'], now = ['日用品・酒', '新聞など', '食品', 'そのまま足す'];
+      const at = await keyAt(p), old = ['日用品・酒', '食品', 'そのまま足す', '4月から食品'], now = ['日用品・酒', '新聞など', 'そのまま足す', '食品'];
       eq(await p.rates(), old, '2027年3月31日は、8%キーが「食品」');
       await p.clock.setFixedTime('2027-04-01T00:00:00+09:00'); await p.keys('5 ⌫'); eq(await p.rates(), now, '4月1日になると、開いたままでも「食品」が1%キーへ移る'); eq(await keyAt(p), at, 'キーの場所は動かない');
       await p.clock.setFixedTime('2029-03-31T23:59:00+09:00'); await p.reload(); const end = await p.rates(); await p.clock.setFixedTime('2029-04-01T00:00:00+09:00'); await p.reload();
-      eq([end, await p.rates()], [now, ['日用品・酒', '食品', '3月で終了', 'そのまま足す']], '2029年4月1日に、「食品」が8%キーへ戻る');
+      eq([end, await p.rates()], [now, ['日用品・酒', '食品', 'そのまま足す', '3月で終了']], '2029年4月1日に、「食品」が8%キーへ戻る');
     },
 
     async 保存() {
       const p = await open(); await p.fresh(); await p.keys('1 9 8 r8');
-      eq(await p.evaluate(() => [...document.querySelectorAll('#calc .rates button')].map(e => e.getAttribute('aria-label').split('、')[0])), ['直前の商品を10%に直す', '直前の8%の商品を1個ふやす', '直前の商品を1%に直す', '直前の商品を税込に直す'], '読み上げの説明が、押したときの動きと合う');
+      eq(await p.evaluate(() => [...document.querySelectorAll('#calc .rates button')].map(e => e.getAttribute('aria-label').split('、')[0])), ['直前の商品を10%に直す', '直前の8%の商品を1個ふやす', '直前の商品を税込に直す', '直前の商品を1%に直す'], '読み上げの説明が、押したときの動きと合う');
       await p.keys('4 5'); await p.reload();
       let v = await p.see(); eq([v.list, v.in], [['8% 198'], '45'], '閉じても、かごと打ちかけの金額が残る');
       // 前の版で保存したデータ（デザインの記録がないもの）
@@ -427,6 +439,7 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
     }));
     for (const { id, ng, size: s } of res) ok(!ng.length && s.num + (id === 'dot' ? 6 : 0) >= (h < 540 ? 50 : 55) && s.list >= (h < 540 ? 36 : 80), `${w}×${h} ${id} 数字${s.w.toFixed(0)}×${s.num.toFixed(0)} 税率${s.tax.toFixed(0)}×${s.num.toFixed(0)} 補助${s.sub.toFixed(0)} 明細${s.list}px ${[...new Set(ng)].join(' / ')}`);
     ok(res.every(r => same(r.at, res[0].at)), `${w}×${h} 5つのデザインで、${Object.keys(res[0].at).length}個のキーが同じ場所にある`);
+    eq(rows(res[0].at, ['9', '6', '3', '.']), ['r10', 'r8', 'r0', 'r1'], `${w}×${h} 「税込」は3の横。打ちにくい角には置かない`);
   };
 
   // 重い絵の画面が多いので、4つずつ同時に進める

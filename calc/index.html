@@ -203,7 +203,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 :is([data-skin=ichigo],[data-page=ichigo]){--top:#ffcdd9;--num:"Cherry Bomb One",var(--txt);--w:900;--on:#7a1230;--r:24px;
  --bg:#fffafb;--fg:#6d1a32;--sub:#a13f5b;--line:#fbdce4;--ring:#f3a8bc;--hit:#ffe3ea;--acc:#d92b4b;--onacc:#fff;--rim:#ff9db4;
  --pad:#ffdfe7;--ps:#8e2f4b;--k:#fff;--kt:#a3204a;--ke:#f4a9bd;--s:#ffc3d1;--st:#7a1230;--se:#ee93ab;
- --c10:#7a58c6;--e10:#583c98;--c8:#2f7d36;--e8:#1e5a25;--c1:#ffbd45;--o1:#5a2b00;--e1:#db9218;--c0:#8a3b2e;--e0:#5f241b;
+ --c10:#7a58c6;--e10:#583c98;--c8:#2f7d36;--e8:#1e5a25;--c1:#ffbd45;--o1:#5a2b00;--e1:#db9218;--c0:#6b2a22;--e0:#441712;
  --del:#d92b4b;--ondel:#fff;--deledge:#a31733;--stage:#ff9db4;--dots:#ffb1c4;--name:#6d0f2b;--rail:#fff;--fill:#e8395a}
 [data-skin=ichigo] .band{background:radial-gradient(circle at 50% 100%,#fff 8px,#0000 8.6px) 50% 100%/18px 9px repeat-x,
  repeating-linear-gradient(90deg,#ff8fab5c 0 15px,#0000 15px 30px),repeating-linear-gradient(#ff8fab5c 0 15px,#0000 15px 30px),#fff0f3;padding-bottom:12px}
@@ -220,7 +220,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 :is([data-skin=sanpo],[data-page=sanpo]){--top:#86d3f7;--num:var(--txt);--w:900;--on:#17375e;--r:22px;
  --bg:#fff;--fg:#17375e;--sub:#4a688a;--line:#dceaf4;--ring:#a9cfe6;--hit:#dff2fc;--acc:#1c6fd1;--onacc:#fff;--rim:#7cc152;
  --pad:#bfe59a;--ps:#28532a;--k:#fff;--kt:#17375e;--ke:#86bf5d;--s:#eaf8d9;--st:#17375e;--se:#86bf5d;
- --c10:#1c6fd1;--e10:#124a8f;--c8:#1e7f43;--e8:#12592c;--c1:#ffd03f;--o1:#4a3300;--e1:#cf9f12;--c0:#7a4f30;--e0:#53331c;
+ --c10:#1c6fd1;--e10:#124a8f;--c8:#1e7f43;--e8:#12592c;--c1:#ffd03f;--o1:#4a3300;--e1:#cf9f12;--c0:#5f3a22;--e0:#3d2412;
  --del:#ef5b4c;--ondel:#2b0400;--deledge:#b93a2d;--stage:#7fd0f5;--dots:#93d9f8;--name:#17375e}
 [data-skin=sanpo] .band{background:linear-gradient(#86d3f7,#dcf4fd 74%);padding-bottom:0;overflow:hidden}
 [data-skin=sanpo] .sum{flex-direction:row;align-items:center;justify-content:space-between;min-height:54px;padding:0;margin:-4px 2px 24px}
@@ -268,7 +268,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 :is([data-skin=yoru],[data-page=yoru]){--top:#11163d;--num:"Zen Maru Gothic",var(--txt);--w:900;--on:#fff3cf;--r:30px;
  --bg:#232a63;--fg:#fbf6ff;--sub:#bcc0f2;--line:#38408a;--ring:#6d76c9;--hit:#343c86;--acc:#ffe28a;--onacc:#2b2500;--rim:#6d76c9;
  --pad:#171c4b;--ps:#bcc0f2;--k:#363f8e;--kt:#fff6dc;--ke:#0f133a;--s:#262d6c;--st:#d9dcff;--se:#0f133a;
- --c10:#a9c0ff;--o10:#172050;--e10:#6c84cc;--c8:#9be7c0;--o8:#0c3626;--e8:#5fae86;--c1:#ffc796;--o1:#4a2400;--e1:#cf9158;--c0:#fff0bf;--o0:#3a2c00;--e0:#cbb671;
+ --c10:#a9c0ff;--o10:#172050;--e10:#6c84cc;--c8:#7fdcae;--o8:#0c3626;--e8:#5fae86;--c1:#ffc796;--o1:#4a2400;--e1:#cf9158;--c0:#fff0bf;--o0:#3a2c00;--e0:#cbb671;
  --del:#ff9fb0;--ondel:#4a0a19;--deledge:#c4647a;--stage:#2c3377;--dots:#3a4290;--name:#fff3cf;--rail:#4b54a8;--fill:#ffe28a}
 [data-skin=yoru] .band{background:radial-gradient(circle at 8px 52px,#fff 1.1px,#0000 1.7px),radial-gradient(circle at 58px 49px,#ffe9a8 1.4px,#0000 2.0px),radial-gradient(circle at 99px 60px,#fff 1.1px,#0000 1.7px),radial-gradient(circle at 134px 46px,#ffe9a8 1.4px,#0000 2.0px),radial-gradient(circle at 171px 52px,#fff 1.1px,#0000 1.7px),radial-gradient(circle at 212px 45px,#fff 1.1px,#0000 1.7px),linear-gradient(#11163d,#2f3780)}
 [data-skin=yoru] .moon{width:126px;left:0;bottom:-4px;z-index:1}
@@ -561,7 +561,8 @@ const ICON = { maru: svg('', '-4 6 128 102', face()), ichigo: svg('', '-4 -32 12
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const app = $('#calc'), q = s => app.querySelector(s), qq = s => [...app.querySelectorAll(s)];
-const RATES = [10, 8, 1, 0], NAME = { 10: '10%', 8: '8%', 1: '1%', 0: '税込' };
+const RATES = [10, 8, 1, 0], COLUMN = [10, 8, 0, 1];   // COLUMN は右の列の並び（上から）。毎回押す8%と税込は、親指が楽に届くまん中の2段に置く
+const NAME = { 10: '10%', 8: '8%', 1: '1%', 0: '税込' };
 const labels = d => { const food = calc.foodRate(d) === 1; return { 10: '日用品・酒', 8: food ? '新聞など' : '食品', 1: food ? '食品' : d.getFullYear() < 2028 ? '4月から食品' : '3月で終了', 0: 'そのまま足す' }; };
 const CUTS = [5, 10, 15, 20, 25, 30, 40, 50, 70];
 const fmt = n => (n < 0 ? '−' : '') + Math.abs(n).toLocaleString('ja-JP');
@@ -724,7 +725,7 @@ const digits = s => s.split(/(,)/).map(c => c === ',' ? el('span', 'c', c) : c);
 const PAW = el('span', 'paw'); PAW.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#paw"/></svg>';
 q('.num').append(...'7 8 9 4 5 6 1 2 3 00 0 .'.split(' ').map(k => key(k, k)));
 q('.cut').append(...CUTS.map(d => key('d' + d, cutName(d))), key('dyen', '円引き', 'w1'), key('dno', 'やめる', 'w2'));
-q('.rates').append(...RATES.map(r => { const b = key('r' + r, undefined, 'r' + r); b.append(el('b', '', NAME[r]), el('small')); return b; }));
+q('.rates').append(...COLUMN.map(r => { const b = key('r' + r, undefined, 'r' + r); b.append(el('b', '', NAME[r]), el('small')); return b; }));
 const size = (e, n, a, b) => { e.classList.toggle('m', n > a && n <= b); e.classList.toggle('l', n > b); };
 const SLOTS = { num: [['÷', '÷', '割る'], ['−', '−', '引く'], ['×', '×', 'かける、個数']], pick: [['e-', '−1個', '選んだ行を1個へらす'], ['e+', '＋1個', '選んだ行を1個ふやす'], ['eback', '打ち\n直す', '選んだ行を入力に戻して打ち直す']] };
 
