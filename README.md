@@ -24,3 +24,13 @@
 ## ブラウザ版 `index.html`
 
 開くだけで遊べます。Z・Space=ジャンプ、X=ワン!・ほる、↓+Z=すりぬけ、Esc=ポーズ。検査は `node tests/check.js`。
+
+# わん!でおしまい 〜さきちのしりとり〜 (試作)
+
+パグの「さきち」としりとり。喜ばせて「わん!」と言わせたら、「ん」がついてあなたの勝ち。
+`shiritori/index.html` を開くだけで遊べます(PC・スマホ、漢字入力も可)。企画書は `replica/shiritori/recon.md`。
+
+- 言葉・出まかせ・セリフ・種類分け: `shiritori/kotoba.js`(ここを書き足すと増える)
+- 検査: `node shiritori/tests/check.js [スクショ保存先]`
+- 辞書 `shiritori/jisho.js`: [JMdict (EDRDG)](https://www.edrdg.org/edrdg/licence.html) を `build_jisho.py` で加工。このファイルは CC BY-SA 4.0
+- 文字: Zen Maru Gothic(SIL OFL 1.1、`shiritori/fonts/OFL.txt`)

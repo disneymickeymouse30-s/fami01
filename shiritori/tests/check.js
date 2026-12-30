@@ -1,0 +1,96 @@
+// 使い方: node shiritori/tests/check.js [スクショ保存先]
+// 言葉のデータの決まりと、画面を実際に操作したときの流れを確かめる。
+const {chromium}=require('playwright'),path=require('path');
+const url='file://'+path.resolve(__dirname,'../index.html'),out=process.argv[2];
+let bad=0;const ok=(c,m,x='')=>{console.log((c?'OK  ':'NG  ')+m+(c?'':'  '+JSON.stringify(x)));if(!c)bad++};
+(async()=>{
+ const b=await chromium.launch(),errs=[];
+ const open=async(o={},seed=1,speed=20)=>{
+  const p=await b.newPage({viewport:{width:390,height:760},...o});p.on('pageerror',e=>errs.push(e.message));p.on('requestfailed',r=>errs.push('読めない '+r.url()));p.on('request',r=>{if(!/^(file|data|blob):/.test(r.url()))errs.push('外部通信 '+r.url())});
+  await p.addInitScript(s=>{Math.random=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}},seed);
+  await p.goto(url+'?speed='+speed);await p.evaluate(()=>document.fonts.ready);return p};
+ const until=(p,...ph)=>p.waitForFunction(a=>a.includes(G.phase)&&(G.phase==='me'||!document.getElementById('sheet').hidden),ph,{timeout:12000}).then(()=>p.evaluate(()=>G.phase),async()=>{throw Error('止まった: '+errs+await p.evaluate(()=>JSON.stringify([G.phase,G.c,G.m,G.hold,G.log,$('next').textContent,$('bub').textContent,$('sheet').hidden,$('sheet').textContent,$('word').value,tws.length])))});
+ const begin=async p=>{await p.click('#c0');await until(p,'me')};
+ const put=async(p,o)=>p.evaluate(o=>{Object.assign(G,o);meter();sayNext()},o);
+ const type=async(p,w)=>{await p.fill('#word',w);await p.press('#word','Enter')};
+
+
+ // 1. データと 2. 流れ
+ const data=async()=>{let p=await open();
+ const d=await p.evaluate(()=>{
+  const kana=/^[ぁ-ゖー]+$/,all='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわ'.split(''),r={};
+  r['さきちの言葉はすべてひらがな・「ん」で終わらない']=own.filter(o=>!kana.test(o.w)||tail(o.w)==='ん'||!CAT[o.cat]||!o.say).map(o=>o.w);
+  r['出まかせも「ん」で終わらず、実在の言葉でない']=fibs.filter(o=>!kana.test(o.w)||tail(o.w)==='ん'||common.has(o.w)||!'faotbs'.includes(o.cat)).map(o=>o.w);
+  r['さきちの言葉に重複なし']=own.map(o=>o.w).concat(fibs.map(o=>o.w)).filter((w,i,a)=>a.indexOf(w)!==i);
+  r['どの字でも、さきちが2語以上言える']=all.filter(c=>own.filter(o=>head(o.w)===c).length+fibs.filter(o=>head(o.w)===c).length<2);
+  const m={};for(const k in HAND)for(const w of HAND[k].split(/\s+/))(m[w]??=[]).push(k);
+  r['種類分けに重複なし']=Object.entries(m).filter(([,k])=>k.length>1);r['種類分けはすべてひらがな']=Object.keys(m).filter(w=>!kana.test(w));
+  r['さきちの言葉の種類が辞書と同じ']=own.filter(o=>cats.get(o.w)!==o.cat).map(o=>[o.w,o.cat,cats.get(o.w)]);
+  r['危ない食べ物は食べない']=[...dame].filter(w=>catOf(w)!=='dame');
+  const probe='りんご いちご ささみ ほね さんぽ そうじき こたつ ソファ ボール ねこ いぬ とり じてんしゃ でんしゃ ぬいぐるみ びょういん おふろ かみなり ゆき うみ こうえん つめきり まくら ふとん ポテト リード スマホ どんぐり たまご ごりら らっぱ くるま ざぶとん'.split(' '),want=[...'ffffosbbtaaaootsssooosbbfttofatob'];
+  r['身近な33語の種類']=probe.map((w,i)=>[w,catOf(hira(w)),want[i]]).filter(a=>a[1]!==a[2]);
+  r['むずかしい言葉は首かしげ']=['けいざい','みんしゅしゅぎ','てつがく'].filter(w=>catOf(w)!=='q');
+  const T=[['らーめん','ん'],['りーだー','た'],['きんぎょ','よ'],['りんご','こ'],['はなぢ','し'],['みかづき','き'],['こおろぎ','き'],['そふぁ','あ'],['らっぱ','は'],['あっ','つ'],['しゃつ','つ'],['かなづち','ち']];
+  r['最後の字の決まり']=T.filter(([w,c])=>tail(w)!==c).map(([w])=>[w,tail(w)]);
+  r['入力の読み取り']=[['ﾘﾝｺﾞ','り','りんご'],['リンゴ','り','りんご'],['林檎','り','りんご'],['犬','い','いぬ'],[' ねこ。','ね','ねこ'],['電車','て','でんしゃ'],['骨','ほ','ほね'],['ゴリラ','こ','ごりら']].filter(([t,c,w])=>read(t,c).w!==w).map(([t,c])=>[t,read(t,c)]);
+  r['断る入力']=[['','あ'],['ー','あ'],['apple','あ'],['いぬ','ね']].filter(([t,c])=>!read(t,c).err);
+  return r});
+ for(const k in d)ok(!d[k].length,k,d[k]);
+ console.log('    ',await p.evaluate(()=>`さきち ${own.length}語 / 出まかせ ${fibs.length} / 種類分け ${cats.size}語 / 一般語 ${common.size}語 / 漢字 ${kanji.size}`));
+
+ // 2. 流れ
+ await begin(p);ok(await p.evaluate(()=>G.m===10&&G.used.size===1&&!!G.c),'さきちから始まる');
+ await put(p,{c:'ほ',cat:'',love:'f',m:10,gap:-9});await type(p,'ねこ');ok(await p.evaluate(()=>G.phase==='me'&&$('next').className==='bad'&&G.m===10),'字が合わないと言い直し');
+ await type(p,'ぽてと');await until(p,'me');ok(await p.evaluate(()=>G.m===30&&head(G.log[2]?hira(G.log[2]):'')==='と'),'大好きな種類は+20、さきちが続ける',await p.evaluate(()=>[G.m,G.log]));
+ await put(p,{c:'り',gap:-9});await type(p,'林檎');await until(p,'me');ok(await p.evaluate(()=>G.m===40&&blocks.some(b=>b.ch==='ん')),'同じ種類は半分・「ん」は食べ残す',await p.evaluate(()=>[G.m,blocks.map(b=>b.ch)]));
+ await put(p,{c:'り',gap:-9});await type(p,'りんご');ok(await p.evaluate(()=>$('next').textContent.includes('さっき')&&G.m===40),'同じ言葉は言い直し');
+ await put(p,{c:'そ',gap:-9});await type(p,'掃除機');await until(p,'me');ok(await p.evaluate(()=>G.m===30),'こわい言葉は−10',await p.evaluate(()=>G.m));
+ await put(p,{c:'け',gap:-9});await type(p,'けいざい');await until(p,'me');ok(await p.evaluate(()=>G.m===34),'むずかしい言葉は+4',await p.evaluate(()=>G.m));
+ await put(p,{c:'く',gap:99});await p.evaluate(()=>{own.forEach(o=>{if(head(o.w)==='る')G.used.add(o.w)})});
+ await put(p,{c:'さ'});await type(p,'さる');ok(await until(p,'judge')==='judge','困ると出まかせを言う');
+ const f=await p.evaluate(()=>[G.m,$('sheet').textContent]);await p.click('#c1');await until(p,'me');ok(await p.evaluate(m=>G.m===m-5&&G.no.size===1&&!store.dict.length,f[0]),'ナシは−5、辞書に載らない',await p.evaluate(()=>[G.m,G.no.size]));
+ await put(p,{c:'あ',gap:99,cat:'q'});await type(p,'あひる');await until(p,'judge');const m0=await p.evaluate(()=>G.m);await p.click('#c0');await until(p,'me');
+ ok(await p.evaluate(m=>G.m===m+15&&store.dict.length===1&&JSON.parse(localStorage.sakichi).dict.length===1,m0),'アリは+15、辞書に残る',await p.evaluate(()=>[G.m,store]));
+ await put(p,{c:'も',gap:-9});await type(p,'もちょぽぬ');await p.waitForSelector('#btns.many button');await p.click('#c7');await until(p,'me');ok(await p.evaluate(()=>$('word').value==='もちょぽぬ'&&!G.used.has('もちょぽぬ')),'知らない言葉は「いいなおす」で戻れる');
+ await p.press('#word','Enter');await p.waitForSelector('#btns.many button');await p.click('#c1');await until(p,'me');ok(await p.evaluate(()=>catOf('もちょぽぬ')==='a'&&store.dict.length===2),'教えた言葉を覚える');
+ ok(await p.evaluate(()=>{G.used.clear();for(let i=0;i<60;i++)if(chooseOwn('も').w==='もちょぽぬ')return true}),'教えた言葉をさきちも使う');
+ await put(p,{c:'た',m:85,cat:'',love:'a',gap:-9});await type(p,'たいやき');await until(p,'me');ok(await p.evaluate(()=>G.m===97&&!G.hold),'97ではまだがまんしない',await p.evaluate(()=>G.m));
+ await put(p,{c:'か',gap:-9});await type(p,'かえる');await until(p,'me');ok(await p.evaluate(()=>G.hold&&G.m===100),'100でがまん開始');
+ await put(p,{c:'け'});await type(p,'けいざい');await until(p,'me');ok(await p.evaluate(()=>!G.hold&&G.m===80||G.used.has('けいざい')),'がまん中のむずかしい言葉は80へ');
+ await put(p,{c:'つ',m:100,hold:true,cat:'a'});await type(p,'つばめ');await until(p,'me');ok(await p.evaluate(()=>G.hold),'同じ種類ではとどめにならない');
+ await put(p,{c:'つ'});await type(p,'つみれ');ok(await until(p,'over')==='over','とどめで「わん!」');ok(await p.evaluate(()=>$('sheet').textContent.includes('さきちの まけ')&&store.best>0&&store.plays===1),'勝ちの画面と記録');
+ await p.click('#c0');await until(p,'me');ok(await p.evaluate(()=>G.m===10&&G.turns===0&&G.used.size===1&&$('wan').hidden),'もう一回で最初から');
+ await put(p,{c:'う'});await type(p,'うどん');await until(p,'over');ok(await p.evaluate(()=>$('sheet').textContent.includes('さきちの かち')),'「ん」で負け');
+  await p.close()};
+
+ // 3. 通しで遊ぶ。思いつく言葉を順に言う遊び手
+ const turns=[];let stuck=0;
+ const round=async s=>{
+  const p=await open({},s,60);await begin(p);let i=0;
+  for(;i<60;i++){
+   const w=await p.evaluate(()=>{const a=Object.values(HAND).join(' ').split(' ').filter(w=>fits(w,G.c)&&!G.used.has(w)&&tail(w)!=='ん'&&[...w].length<6),c=[...common].filter(w=>fits(w,G.c)&&!G.used.has(w)&&tail(w)!=='ん');return Math.random()<.8&&a.length?pick(a):pick(c)});
+   if(!w){stuck++;break}await type(p,w);let ph=await until(p,'me','judge','over');if(ph==='judge'){await p.click(await p.evaluate(()=>Math.random()<.75?'#c0':'#c1'));ph=await until(p,'me','over')}if(ph==='over')break}
+  turns.push(await p.evaluate(()=>G.turns));if(i>=60)stuck++;await p.close()};
+ const rounds=async()=>{await Promise.all([1,5,9].map(async a=>{for(let s=a;s<a+4;s++)await round(s)}));
+ turns.sort((a,b)=>a-b);ok(!stuck,`12回とも決着。自分の番 ${turns.join(',')}`,stuck);
+ ok(turns[6]>=6&&turns[6]<=16,'決着までの長さがほどよい',turns)};
+
+ // 4. 画面
+ const views=()=>Promise.all([['スマホ',{width:360,height:640}],['キーボード表示中',{width:390,height:400}],['小さい画面でキーボード',{width:375,height:310}],['横向き',{width:740,height:360}],['PC',{width:1280,height:720}]].map(async([n,v])=>{
+  const p=await open({viewport:v},3);await begin(p);
+  const r=await p.evaluate(()=>{const q=i=>$(i).getBoundingClientRect(),h=document.getElementById('head').getBoundingClientRect(),b=q('bub'),w=q('word');return{side:document.documentElement.scrollWidth<=innerWidth,input:w.bottom<=innerHeight&&w.width>150,head:h.top>=b.bottom-14&&h.bottom<q('panel').top,h:[h.top,h.bottom,b.bottom,q('panel').top]}});
+  ok(r.side&&r.input&&r.head,n+'で入力欄と顔が見える',r);if(out)await p.screenshot({path:path.join(out,`view-${v.width}x${v.height}.png`)});await p.close()}));
+ const looks=async()=>{if(!out)return;                // 5. 見た目の確認用
+  const p=await open({deviceScaleFactor:1},5,1);await p.waitForTimeout(700);await p.screenshot({path:path.join(out,'0-title.png')});await begin(p);
+  const snap=async(n,o,w,ms)=>{await put(p,{gap:-9,...o});await type(p,w);let t=0;for(const m of ms){await p.waitForTimeout(m-t);t=m;await p.screenshot({path:path.join(out,`${n}-${m}.png`)})}await until(p,'me')};
+  await snap('1-eat',{c:'り',cat:'',m:40},'りんご',[700,1500]);await snap('2-hide',{c:'そ',cat:''},'そうじき',[1500]);await snap('3-tilt',{c:'み',cat:''},'みんしゅしゅぎ',[1500,2100]);
+  await snap('4-toy',{c:'ぬ',cat:''},'ぬいぐるみ',[1700]);await snap('5-run',{c:'う',cat:''},'うみ',[1300]);await snap('6-nest',{c:'こ',cat:''},'こたつ',[2300]);
+await p.close()};
+ const looks2=async()=>{if(!out)return;
+  const p=await open({},6,1);await begin(p);
+  await put(p,{c:'か',cat:'',gap:99,m:30});await type(p,'かえる');await p.waitForFunction(()=>G.phase==='judge'&&!$('sheet').hidden,null,{timeout:20000});await p.waitForTimeout(300);await p.screenshot({path:path.join(out,'7-judge.png')});await p.click('#c0');await until(p,'me');
+  await put(p,{c:'つ',cat:'a',hold:true,m:100});await p.waitForTimeout(200);await type(p,'つみれ');await p.waitForFunction(()=>!$('wan').hidden,null,{timeout:20000});await p.waitForTimeout(420);await p.screenshot({path:path.join(out,'8-wan.png')});await until(p,'over');await p.waitForTimeout(300);await p.screenshot({path:path.join(out,'9-win.png')});
+  await p.click('#c0');await until(p,'me');await put(p,{c:'う'});await type(p,'うどん');await until(p,'over');await p.waitForTimeout(300);await p.screenshot({path:path.join(out,'10-lose.png')});await p.close()};
+ await Promise.all([data(),rounds(),views(),looks(),looks2()]);
+ ok(!errs.length,'エラーと外部通信なし',errs.slice(0,5));await b.close();console.log(bad?`NG ${bad}件`:'すべてOK');process.exit(bad?1:0);
+})().catch(e=>{console.error(e);process.exit(1)});
