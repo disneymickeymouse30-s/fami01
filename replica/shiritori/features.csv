@@ -13,9 +13,9 @@ feature,area,priority,original,clone,notes
 辞書にない言葉を弾かず「それなあに?」,辞書,must,no,yes,既存アプリの不満への答え
 スマホのキーボードで隠れない配置,画面,must,yes,yes,
 反応: 乗る・振り回す・寝る・友だちになる,部屋,should,no,yes,
-ふたりの辞典(保存と一覧),辞典,should,no,partial,保存はできる。一覧の画面はまだ
+ふたりの辞典(保存と一覧),辞典,should,no,yes,ずかんの中で見る
 さきちが辞典の言葉を使ってくる,辞典,should,no,yes,既存アプリの不満への答え
-きのうの言葉を覚えている,記憶,should,no,no,localStorage
+きのうの言葉を覚えている,記憶,should,no,yes,言葉・回数・日にちをその端末だけに保存。消すボタンあり
 日替わりの大好きと最初の言葉,日替わり,should,no,no,
 待たせると居眠り,部屋,should,no,yes,制限時間のかわり
 犬に有害な食べ物は食べない,部屋,should,no,yes,ぶどう・チョコ・たまねぎなど
@@ -24,6 +24,9 @@ feature,area,priority,original,clone,notes
 一般語 約2万語の辞書,辞書,should,yes,yes,JMdict(CC BY-SA)。出典はタイトル画面に表示
 音声入力,入力,could,yes,no,ブラウザによって音声が外部に送られるので後回し
 1台で2人+さきち,遊び方,could,yes,no,
-部屋の文字どうしの組み合わせ反応,部屋,could,no,no,
+部屋の文字どうしの組み合わせ反応,部屋,could,no,yes,29種。片方だけ見せるずかんつき
+あなたの言葉を混ぜた出まかせ,出まかせ,could,no,yes,独自
+がまん中のくすぐり(連打),勝ち負け,could,no,yes,独自。連打しなくても勝てる
+言葉で場所が変わる,部屋,could,no,yes,8か所。さきちの身なりと重力も変わる
 ランキング・オンライン対戦,その他,skip,yes,skip,のんびり感が壊れる。サーバーも必要
 生成AIの返答,その他,skip,no,skip,費用と安全のため手書きにする

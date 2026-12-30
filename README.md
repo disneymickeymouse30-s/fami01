@@ -31,6 +31,7 @@
 `shiritori/index.html` を開くだけで遊べます(PC・スマホ、漢字入力も可)。企画書は `replica/shiritori/recon.md`。
 
 - 言葉・出まかせ・セリフ・種類分け: `shiritori/kotoba.js`(ここを書き足すと増える)
-- 検査: `node shiritori/tests/check.js [スクショ保存先]`
+- 行ける場所・言葉の組み合わせ・混ぜた出まかせ・思い出のセリフ: `shiritori/asobi.js`
+- 検査: `node shiritori/tests/check.js`(保存先を付けると画面の撮影だけをする)
 - 辞書 `shiritori/jisho.js`: [JMdict (EDRDG)](https://www.edrdg.org/edrdg/licence.html) を `build_jisho.py` で加工。このファイルは CC BY-SA 4.0
 - 文字: Zen Maru Gothic(SIL OFL 1.1、`shiritori/fonts/OFL.txt`)
