@@ -1,7 +1,7 @@
 feature,area,priority,original,clone,notes
 交互にしりとり(文字のつながり判定),しりとり,must,yes,yes,長音・小書き・濁点の決まりは recon.md
 次に使える字の表示,しりとり,must,yes,yes,
-しっぽメーター,勝ち負け,must,no,yes,独自
+しっぽメーター(89で満タン),勝ち負け,must,no,yes,独自。点が飛んで1ずつ数える
 がまん状態と「わん!」で決着,勝ち負け,must,no,yes,独自。いちばんの見せ場
 「ん」で終わったときのやさしい負け,勝ち負け,must,no,yes,
 出まかせをアリ・ナシで裁く,出まかせ,must,no,yes,独自。試作は34個・完成版は60個

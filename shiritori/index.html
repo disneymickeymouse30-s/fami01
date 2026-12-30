@@ -20,18 +20,32 @@ body{color-scheme:light;color:var(--cream);font:700 16px/1.5 Maru,"Hiragino Maru
 #room{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
 #room text{font-family:inherit;font-weight:900;user-select:none;-webkit-user-select:none}
 #pug{cursor:pointer}
-#hud{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));
- display:flex;align-items:center;gap:10px;max-width:620px;margin:auto;pointer-events:none;text-shadow:0 1px 3px #0009}
-#bar{flex:1;height:18px;border-radius:9px;background:#14172bcc;padding:4px}
-#bar i{display:block;height:10px;width:10%;border-radius:5px;background:var(--gold);transition:width .45s cubic-bezier(.3,1.6,.6,1),background .3s}
-#hud.hot #bar i{background:var(--coral)}
-#hud.hold #bar{animation:throb .35s infinite alternate}
-@keyframes throb{to{transform:scale(1.02,1.35)}}
-#num{min-width:3.2em;text-align:right}
-#snd{pointer-events:auto;width:44px;height:44px;margin:-13px -8px -13px -6px;padding:0;background:none;color:inherit}
+#hud{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));
+ display:flex;align-items:flex-start;max-width:620px;margin:auto;pointer-events:none;--h:62px}
+#badge,#goal{flex:none;position:relative;z-index:1;width:var(--h);height:var(--h);border-radius:50%;display:grid;place-content:center;text-align:center;font-weight:900;line-height:1}
+#badge{background:var(--cream);color:var(--ink);border:5px solid var(--gold);font-size:31px;margin-right:-16px;box-shadow:0 4px 0 #0003}
+#goal{background:var(--deep);color:var(--gold);border:4px dashed var(--gold);font-size:23px;margin-left:-16px}
+#goal small{display:block;font-size:13px;margin-top:3px}
+#gauge{flex:1;padding-top:calc(var(--h)/2 - 17px)}
+#bar{position:relative;height:34px;background:var(--deep);border:4px solid var(--deep);overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--gold)}
+#bar i:after{content:"";display:block;height:7px;transform:translateY(3px);background:#fff6}
+#bar b{position:absolute;top:0;bottom:0;width:3px;background:#fff3}
+#rest{margin:3px 0 0;text-align:center;font-weight:900;font-size:17px;line-height:1.3;letter-spacing:.04em;white-space:nowrap;-webkit-text-stroke:5px var(--deep);paint-order:stroke fill}
+#hud.s1 #bar i{background:#ffab3d}#hud.s2 #bar i,#hud.s3 #bar i{background:#ff7a5c}
+#hud.s1 #badge{border-color:#ffab3d}#hud.s2 #badge,#hud.s3 #badge{border-color:#ff7a5c}
+#badge.bump{animation:bump .45s cubic-bezier(.3,1.8,.6,1)}@keyframes bump{35%{transform:scale(1.42)}}
+#badge.down{animation:down .45s}@keyframes down{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+#rest.pop{animation:rest .5s cubic-bezier(.3,1.8,.6,1)}@keyframes rest{40%{transform:scale(1.35)}}
+#hud.s3 #badge,#hud.s3 #goal{animation:throb .32s infinite alternate}@keyframes throb{to{transform:scale(1.13)}}
+#stage:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 0 7px #ff7a5c,inset 0 0 70px #ff7a5c;opacity:0}
+#stage.hold:after{animation:glow .45s infinite alternate}@keyframes glow{from{opacity:.25}to{opacity:1}}
+#full{position:absolute;left:0;right:0;top:46%;margin-top:-1.2em;text-align:center;font-weight:900;font-size:clamp(84px,min(34vw,26vh),170px);line-height:1;color:var(--gold);-webkit-text-stroke:.13em var(--deep);paint-order:stroke fill;pointer-events:none;z-index:2;animation:wan .45s cubic-bezier(.2,2,.5,1)}
+#full small{display:block;font-size:.27em;-webkit-text-stroke-width:.3em;color:var(--cream);margin-top:.25em}
+#snd{pointer-events:auto;flex:none;width:44px;height:44px;min-height:44px;margin:calc(var(--h)/2 - 22px) -10px 0 0;padding:0;background:none;color:inherit}
 #snd svg{width:24px;height:24px;display:block;margin:auto}
 #snd[aria-pressed=false] .on{display:none}#snd[aria-pressed=true] .off{display:none}
-#bub{position:absolute;left:50%;top:calc(42px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:min(calc(100% - 28px),420px);
+#bub{position:absolute;left:50%;top:calc(98px + env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:min(calc(100% - 28px),420px);
  background:var(--cream);color:var(--ink);border-radius:20px;padding:8px 18px 9px;text-align:center;line-height:1.4;box-shadow:0 5px 0 #0002}
 #bub:after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-9px;border:solid transparent;border-width:12px 10px 0;border-top-color:var(--cream)}
 #bub b{display:block;font-weight:900;font-size:27px;line-height:1.25}
@@ -43,9 +57,10 @@ body{color-scheme:light;color:var(--cream);font:700 16px/1.5 Maru,"Hiragino Maru
 #name{position:absolute;left:0;right:0;top:calc(9% + env(safe-area-inset-top));margin:0;text-align:center;font-weight:900;font-size:clamp(36px,min(11.5vw,9vh),64px);line-height:1.12;color:var(--cream);
  text-shadow:0 4px 0 #0003;pointer-events:none;text-wrap:balance}
 #name small{display:block;font-size:.4em;margin-top:.45em}
-.plus{position:absolute;font-weight:900;font-size:22px;color:var(--cream);text-shadow:0 2px 0 #0005,0 0 8px #0006;pointer-events:none;white-space:nowrap;transform:translateX(-50%);animation:plus 1.3s forwards}
-.plus.big{font-size:28px;color:#ffe08a}
-@keyframes plus{15%{transform:translate(-50%,-12px) scale(1.15)}70%{opacity:1}to{transform:translate(-50%,-52px);opacity:0}}
+.plus{position:absolute;z-index:3;font-weight:900;font-size:54px;line-height:1;color:var(--gold);-webkit-text-stroke:9px var(--deep);paint-order:stroke fill;pointer-events:none;white-space:nowrap;text-align:center;transform:translate(-50%,-50%);animation:plus .3s cubic-bezier(.3,1.9,.6,1)}
+.plus small{display:block;font-size:22px;-webkit-text-stroke-width:7px;color:var(--cream);margin-bottom:5px}
+.plus.minus{color:#a9d4ff}.plus.note{font-size:23px;color:var(--cream);-webkit-text-stroke-width:7px}
+@keyframes plus{from{transform:translate(-50%,-50%) scale(.2)}}
 #panel{position:relative;background:var(--night);padding:12px max(16px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 #panel>*{max-width:560px;margin-inline:auto}
 #next{margin-block:0 8px;min-height:1.7em;line-height:1.7}
@@ -74,18 +89,21 @@ button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
 #credit{margin:10px auto 0!important;font-size:13px;opacity:.85}#credit a{color:inherit}
 #say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media(max-width:380px){#btns.many{grid-template-columns:repeat(3,minmax(0,1fr))}#bub b{font-size:23px}}
-@media(max-height:430px){#log{display:none}#panel{padding-block:7px}#bub{padding-block:4px 5px}#bub b{font-size:22px;display:inline}#next{margin-bottom:4px}input,form button{height:46px;min-height:46px}#sheet{padding-block:10px}#sheet p{margin-bottom:6px}}
-@media(prefers-reduced-motion:reduce){#stage.jolt,#hud.hold #bar,#bub.pop{animation:none}}
+.short #hud{--h:48px;padding-top:calc(5px + env(safe-area-inset-top))}.short #badge{font-size:24px;border-width:4px}.short #goal{font-size:18px;border-width:3px}.short #goal small{margin-top:1px}
+.short #gauge{position:relative}.short #bar{height:32px}.short #rest{position:absolute;left:0;right:0;top:calc(var(--h)/2 - 13px);margin:0;font-size:15px}
+.short #log{display:none}.short #panel{padding-block:7px}.short #bub{top:calc(58px + env(safe-area-inset-top));padding-block:4px 5px}.short #bub b{font-size:22px;display:inline}.short #next{margin-bottom:4px}.short input,.short form button{height:46px;min-height:46px}.short #sheet{padding-block:10px}.short #sheet p{margin-bottom:6px}
+@media(prefers-reduced-motion:reduce){#stage.jolt,#bub.pop,#hud #badge,#hud #goal{animation:none}#stage.hold:after{animation:none;opacity:.7}}
 </style>
 </head>
 <body>
 <main id="stage">
  <svg id="room" aria-label="さきちの部屋" role="img"></svg>
  <h1 id="name">わん!でおしまい<small>さきちの しりとり</small></h1>
- <div id="hud" hidden><span>しっぽ</span><div id="bar"><i id="fill"></i></div><span id="num">10</span>
+ <div id="hud" hidden><div id="badge"><span id="num">10</span></div><div id="gauge"><div id="bar"><i id="fill"></i><b style="left:33.7%"></b><b style="left:67.4%"></b></div><p id="rest"></p></div><div id="goal">89<small>わん!</small></div>
   <button id="snd" type="button" aria-pressed="true" aria-label="おと"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path class="on" d="M15.5 9q2.5 3 0 6M18.3 6.5q4.6 5.5 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></div>
  <div id="bub" hidden></div>
  <div id="wan" hidden>わん!!</div>
+ <div id="full" hidden>89!!<small>パグ まんぱい!</small></div>
 </main>
 <section id="panel">
  <p id="next"></p>
@@ -150,7 +168,7 @@ const hiss=(d,f,v=.2,at=0,q=1)=>{if(!ac||!soundOn)return;const t=ac.currentTime+
  const l=ac.createBiquadFilter(),g=ac.createGain();l.type='bandpass';l.frequency.value=f;l.Q.value=q;g.gain.value=v;n.buffer=b;n.connect(l).connect(g).connect(ac.destination);n.start(t)};
 const sfx={drop:i=>tone(330*Math.pow(1.12,i),240,.12,'triangle',.16),munch:()=>{hiss(.09,1500,.5);tone(170,90,.08,'square',.06)},ask:()=>{tone(420,760,.24,'triangle',.16)},
  scare:()=>{tone(150,60,.6,'sawtooth',.1);hiss(.5,220,.4)},happy:()=>[523,659,784].forEach((f,i)=>tone(f,f,.13,'triangle',.13,i*.07)),sad:()=>tone(520,250,.45,'triangle',.13),
- pop:()=>tone(520,900,.07,'sine',.13),talk:()=>[0,.09,.18].forEach(a=>tone(rnd(300,360),rnd(220,260),.07,'triangle',.08,a)),beat:()=>{tone(70,45,.14,'sine',.5);tone(65,40,.14,'sine',.4,.18)},
+ pop:()=>tone(520,900,.07,'sine',.13),tick:(n,at)=>tone(380+n*9,380+n*9,.05,'triangle',.11,at),talk:()=>[0,.09,.18].forEach(a=>tone(rnd(300,360),rnd(220,260),.07,'triangle',.08,a)),beat:()=>{tone(70,45,.14,'sine',.5);tone(65,40,.14,'sine',.4,.18)},
  bark:(a=0)=>{tone(720,240,.17,'sawtooth',.3,a);tone(360,130,.2,'square',.16,a);hiss(.15,900,.7,a)},snore:()=>{hiss(.7,260,.35,0,3)}};
 $('snd').onclick=()=>{soundOn=!soundOn;$('snd').setAttribute('aria-pressed',soundOn);sfx.pop()};
 
@@ -196,7 +214,8 @@ const el={pug:$('pug'),tail:$('tail'),body:$('body'),shade:$('shade'),head:$('he
 let VB={x:0,y:0,w:340,h:440,k:1};
 function fit(){
  const v=window.visualViewport,kb=v&&v.height<innerHeight-90;document.body.style.height=kb?v.height+'px':'';document.body.style.bottom=kb?'auto':'';document.body.style.top=kb?v.offsetTop+'px':'';
- const r=$('stage').getBoundingClientRect(),W=Math.max(1,r.width),H=Math.max(1,r.height),k=Math.max(.3,Math.min(W/352,(H-112)/292,1.5));
+ const short=document.body.clientHeight<=430;document.body.classList.toggle('short',short);
+ const r=$('stage').getBoundingClientRect(),W=Math.max(1,r.width),H=Math.max(1,r.height),k=Math.max(.3,Math.min(W/352,(H-(short?106:172))/292,1.5));
  VB={k,w:W/k,h:H/k};VB.x=170-VB.w/2;VB.y=446-VB.h;room.setAttribute('viewBox',`${VB.x} ${VB.y} ${VB.w} ${VB.h}`);
 }
 new ResizeObserver(fit).observe($('stage'));if(window.visualViewport)visualViewport.addEventListener('resize',fit);fit();
@@ -246,7 +265,7 @@ function frame(ms){
  const j=CALM?0:P.shake,jx=j*Math.sin(now*70),jy=j*Math.cos(now*83)*.5,br=Math.sin(now*2.6)*.012;
  const sy=P.s*(1-P.sq+br),sx=P.s*(1+P.sq*.6-br)*P.sx;
  el.pug.setAttribute('transform',`translate(${(P.x+jx).toFixed(2)} ${(P.y+jy+168*(P.s-sy)+168*(1-P.s)).toFixed(2)}) rotate(${P.rot.toFixed(2)} 0 168) scale(${sx.toFixed(3)} ${sy.toFixed(3)})`);
- const m=tailM/100,wag=Math.sin(now*(5+m*22))*(5+m*24)*(1+P.wag);
+ const m=tailM/MAX,wag=Math.sin(now*(5+m*22))*(5+m*24)*(1+P.wag);
  el.tail.setAttribute('transform',`rotate(${(48-56*Math.min(1,m*1.3)+wag).toFixed(1)} 56 124)`);
  el.head.setAttribute('transform',`translate(${P.hx.toFixed(1)} ${(P.hy+Math.sin(now*2.6)*1.3).toFixed(1)}) rotate(${P.tilt.toFixed(1)} 0 24)`);
  el.eL.setAttribute('transform',`rotate(${(-P.ear).toFixed(1)} -50 -44)`);el.eR.setAttribute('transform',`rotate(${P.ear.toFixed(1)} 50 -44)`);
@@ -260,7 +279,7 @@ function frame(ms){
  el.lump.style.display=P.rug<.02?'none':'';el.body.style.display=el.shade.style.display=P.rug>.3?'none':'';
  if(P.rug>=.02){const t=404-P.rug*108,c=P.x+jx;$('lumpP').setAttribute('d',`M${c-172} 408Q${c-120} ${t+18} ${c} ${t}Q${c+120} ${t+18} ${c+172} 408Q${c} 446 ${c-172} 408z`);$('lumpQ').setAttribute('d',`M${c-128} 398Q${c-84} ${t+34} ${c} ${t+18}Q${c+84} ${t+34} ${c+128} 398`)}
  el.rays.setAttribute('opacity',P.rays);if(P.rays>0)el.spin.setAttribute('transform',`translate(${P.x} ${P.y+20}) rotate(${CALM?0:(now*22)%360})`);
- idle(dt);requestAnimationFrame(frame);
+ if(G.phase!=='title')meter();idle(dt);requestAnimationFrame(frame);
 }
 
 /* ---------- 言葉への反応 ---------- */
@@ -298,13 +317,33 @@ const REACT={
 };
 
 /* ---------- 進行 ---------- */
-const G={phase:'title'};
+const MAX=89,STEP=[30,60,MAX],MOOD=['','ごきげん! ','うずうず! ',''];   // 89 = パグ。30・60で気分が変わる
+const BACK=70;                                     // がまん中に失敗すると戻る数
+const G={phase:'title'},V={n:10,at:-1};        // V.n は画面に出ている数(数え上げ中は G.m に追いつく)
+const mood=m=>STEP.filter(x=>m>=x).length;
 const tellSR=t=>{$('say').textContent=t};
 function talk(word,line=''){const b=$('bub');b.hidden=false;b.innerHTML=(word?`<b>${esc(word)}</b>`:'')+esc(line);b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');talkTo=now+.5+(word+line).length*.03;sfx.talk();tellSR(`さきち: ${word} ${line}`)}
 const hush=()=>{$('bub').hidden=true};
-function plus(t,bigger){const e=document.createElement('div');e.className='plus'+(bigger?' big':'');e.textContent=t;e.style.left=((P.x-VB.x)*VB.k)+'px';e.style.top=((P.y-86-VB.y)*VB.k)+'px';$('stage').append(e);setTimeout(()=>e.remove(),1300)}
-function meter(){tailM=G.m;$('fill').style.width=G.m+'%';$('num').textContent=G.hold?'がまん!':G.m;$('hud').classList.toggle('hot',G.m>=70);$('hud').classList.toggle('hold',!!G.hold)}
-function add(v,label){G.m=clamp(Math.round(G.m+v),0,100);plus((label?label+' ':'')+(v>0?'+':'−')+Math.abs(Math.round(v)),!!label);meter()}
+const again=(e,c)=>{e.classList.remove('bump','down','pop');void e.offsetWidth;e.classList.add(c)};
+function plus(html,c=''){const e=document.createElement('div');e.className='plus '+c;e.innerHTML=html;e.style.left=((P.x-VB.x)*VB.k)+'px';e.style.top=((P.y-70-VB.y)*VB.k)+'px';$('stage').append(e);return e}
+const note=t=>{const e=plus(esc(t),'note');setTimeout(()=>e.remove(),1500/FAST)};
+function meter(){                                   // 画面の数字・バー・しっぽを V.n に合わせる
+ const n=Math.round(V.n);tailM=V.n;$('fill').style.width=V.n/MAX*100+'%';if(n===V.at&&V.h===G.hold)return;V.at=n;V.h=G.hold;$('num').textContent=n;
+ $('rest').textContent=G.hold?'がまん! つぎで とどめ!':n>=MAX?'まんぱい!':`${MOOD[mood(n)]}あと ${MAX-n}`;
+ $('hud').className='s'+(G.hold?3:Math.min(2,mood(n)));$('stage').classList.toggle('hold',!!G.hold);
+}
+async function count(v,label=''){                   // 点が飛んでいき、数字が1ずつ動く
+ const from=G.m;G.m=clamp(Math.round(G.m+v),0,MAX);const d=G.m-from,up=v>0;
+ const e=plus((label?`<small>${esc(label)}</small>`:'')+(up?'+':'−')+Math.abs(Math.round(v)),up?'':'minus');up?sfx.pop():sfx.sad();
+ P.lx=-6;P.ly=-8;P.wag=up?2:0;await wait(310);
+ const a=e.getBoundingClientRect(),b=$('badge').getBoundingClientRect(),dx=b.left+b.width/2-a.left-a.width/2,dy=b.top+b.height/2-a.top-a.height/2;
+ e.animate([{transform:'translate(-50%,-50%)'},{transform:`translate(calc(-50% + ${dx*.45}px),calc(-50% + ${dy*.8}px)) scale(.9)`,offset:.5},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.45)`}],{duration:(CALM?1:360)/FAST,easing:'ease-in',fill:'forwards'});
+ await wait(CALM?60:350);e.remove();again($('badge'),up?'bump':'down');
+ const ms=260+Math.abs(d)*22;for(let i=0,n=Math.abs(d);i<n;i+=2)sfx.tick(from+Math.sign(d)*i,i/n*ms/1000);
+ await to(V,{n:G.m},ms,'lin');V.n=G.m;meter();tellSR(`しっぽ ${G.m}。あと ${MAX-G.m}`);
+ if(mood(G.m)>mood(from)&&G.m<MAX){again($('rest'),'pop');sfx.happy();for(let i=0;i<6;i++)bit('♪',P.x+rnd(-90,90),P.y+rnd(-50,10),{c:'#ffe08a',vy:-80,vx:rnd(-20,20),d:1,size:rnd(24,34)});await to(P,{y:184},140,'out');await to(P,{y:222},140,'in')}
+ P.lx=P.ly=P.wag=0;await wait(140);
+}
 function sheet(html,btns,many){const s=$('sheet');return new Promise(r=>{s.innerHTML=html+`<div id="btns" class="${many?'many':''}">${btns.map((b,i)=>`<button type="button" id="c${i}" class="${b.main?'main':''}">${b.t}</button>`).join('')}</div>`;s.hidden=false;
  btns.forEach((b,i)=>{const e=$('c'+i);e.onpointerdown=v=>v.preventDefault();e.onclick=()=>{s.hidden=true;r(b.v)}});if(matchMedia('(pointer:fine)').matches)$('c0').focus({preventScroll:true})})}
 const sayNext=()=>{const n=$('next');n.className='';n.innerHTML=G.hold?`いまだ! <em>${vari(G.c).join('・')}</em> で とどめ`:`つぎは <em>${vari(G.c).join('・')}</em> から`;$('chain').textContent=G.log.slice(-3).join(' → ')};
@@ -325,25 +364,27 @@ const stutter=(c,n)=>Array(n).fill(c+'……').join('');
 
 async function pugTurn(){
  G.phase='busy';const c=G.c,v=last(G.log[G.log.length-1]&&G.lastW||c);
- if(G.m>=100&&!G.hold){G.hold=true;meter();face='tight';mouth='shut';P.shake=1.6;to(P,{puff:9},300);sfx.beat();talk('',pick(LINES.hold));await wait(1500);face='open'}
+ if(G.m>=MAX&&!G.hold){await fullUp();await wait(500)}
  let o=chooseOwn(c),f=!G.hold&&chooseFib(c);
- if(NEAR[c]&&!G.near.has(c)&&o&&Math.random()<.12+G.m/220){G.near.add(c);face='big';talk(NEAR[c]+'……!');await wait(850);face='tight';mouth='shut';P.shake=2;hush();await wait(480);talk('',pick(LINES.near));await wait(850);P.shake=0;face='open';mouth='smile'}
+ if(NEAR[c]&&!G.near.has(c)&&o&&Math.random()<.12+G.m/200){G.near.add(c);face='big';talk(NEAR[c]+'……!');await wait(850);face='tight';mouth='shut';P.shake=2;hush();await wait(480);talk('',pick(LINES.near));await wait(850);P.shake=0;face='open';mouth='smile'}
  else{P.ly=-6;P.lx=5;await wait(420);P.lx=P.ly=0}
  if(f&&(!o||Math.random()<.16+.22*G.gap)){
   G.gap=0;G.phase='judge';to(P,{lx:9,tilt:5},200);talk(f.w+'!',f.say);await wait(500);
   $('next').textContent='';const ok=await sheet(`<p>「${esc(f.w)}」…… そんな ことば、アリ?</p>`,[{t:`アリ!<small>つぎは「${last(f.w)}」から</small>`,v:true,main:true},{t:'ナシ<small>いいなおす</small>',v:false}]);
   G.phase='busy';P.lx=P.tilt=0;
-  if(ok){G.fibs++;learn(f.w,f.cat,f.say,'sakichi');said(f.w);talk(f.w+'!',pick(LINES.ari));sfx.happy();P.wag=1;add(15,'アリ!');for(let i=0;i<2;i++){await to(P,{y:186},130,'out');await to(P,{y:222},130,'in')}P.wag=0;await wait(300);
-   if(G.m>=100){return pugHold()}return myTurn()}
-  G.no.add(f.w);sfx.sad();face='shut';mouth='sad';to(P,{ear:-14,hy:14},260);talk('',pick(LINES.nashi));add(-5);await wait(1000);await calm();o=chooseOwn(c);
+  if(ok){G.fibs++;learn(f.w,f.cat,f.say,'sakichi');said(f.w);talk(f.w+'!',pick(LINES.ari));sfx.happy();for(let i=0;i<2;i++){await to(P,{y:186},130,'out');await to(P,{y:222},130,'in')}await count(15,'アリ!');
+   if(G.m>=MAX)await fullUp();return myTurn()}
+  G.no.add(f.w);sfx.sad();face='shut';mouth='sad';to(P,{ear:-14,hy:14},260);talk('',pick(LINES.nashi));await count(-5,'ナシ');await wait(250);await calm();o=chooseOwn(c);
  }else G.gap++;
  if(!o){const all=own.filter(x=>!G.used.has(x.w)&&!'るぬ'.includes(tail(x.w)));o=pick(all.length?all:own);talk('',`「${v}」…… パス!`);await wait(1100);talk(o.show+'!','かわりに これで どう?')}
  else if(G.hold){face='tight';talk(stutter(o.show[0],2)+o.show+'!',pick(LINES.hold))}
  else talk(o.show+'!',o.say);
  said(o.w,o.show);await wait(G.hold?700:450);if(G.hold)face='open';myTurn();
 }
-async function pugHold(){                           // アリの喜びで100になったとき
- G.hold=true;meter();face='tight';mouth='shut';P.shake=1.6;to(P,{puff:9},300);sfx.beat();talk('',pick(LINES.hold));await wait(1100);face='open';myTurn();
+async function fullUp(){                            // 89になった: 大きく知らせて、がまん開始
+ G.hold=true;hush();const f=$('full');f.hidden=false;sfx.happy();sfx.bark(.02);face='big';mouth='shut';$('stage').classList.add('jolt');
+ for(let i=0;i<26;i++)bit('',P.x+rnd(-60,60),P.y,{sq:1,c:pick(['#ffc857','#ff7a5c','#fffaf0']),vx:rnd(-260,260),vy:rnd(-480,-160),g:620,vr:rnd(-400,400),d:1.4});
+ await wait(1150);f.hidden=true;$('stage').classList.remove('jolt');face='tight';P.shake=1.6;to(P,{puff:9},300);sfx.beat();talk('',pick(LINES.hold));await wait(900);face='open';
 }
 async function say(text){
  if(G.phase!=='me')return;const r=read(text,G.c);if(r.err)return nope(r.err);
@@ -364,16 +405,16 @@ async function say(text){
  const base={s:-10,q:4,dame:6}[cat]??(loved?20:12),v=same&&base>0?base/2:base;
  if(loved&&!G.found){G.found=true;$('love').textContent='だいすき: '+CAT[cat]}
  const good='faotb'.includes(cat);
- if(G.hold){
-  if(good&&!same){await act;return win()}
-  if(!good){G.hold=false;to(P,{puff:0},300);G.m=80;meter();plus('おちついた',false)}else plus('おなじ しゅるいは きかない!',false);
- }else add(v,loved&&!same?'だいすき!':same&&good?'またか':'');
- G.cat=cat;await act;const hold=G.hold;await calm();if(hold){P.puff=9;P.shake=1.6}await wait(260);pugTurn();
+ G.cat=cat;await act;
+ if(G.hold&&good&&!same)return win();
+ if(G.hold&&good){note('おなじ しゅるいは きかない!');await calm();P.puff=9;P.shake=1.6;await wait(700)}
+ else{await calm();if(G.hold){G.hold=false;await count(BACK-MAX,'おちついた')}else await count(v,loved&&!same?'だいすき!':same&&good?'またか':'')}
+ pugTurn();
 }
 async function win(){
  const c=vari(G.c)[0];face='tight';mouth='shut';P.shake=3;to(P,{puff:16,sq:.06},500);talk(stutter(c,2));for(let i=0;i<3;i++){sfx.beat();await wait(420)}
  hush();P.shake=0;await to(P,{sq:.16},260);await wait(320);
- mouth='bark';G.m=100;meter();$('hud').style.visibility='hidden';sfx.bark();sfx.bark(.34);$('wan').hidden=false;$('stage').classList.add('jolt');to(P,{rays:1},120);to(P,{sq:-.08,puff:5},120);P.wag=1.4;tellSR('さきち: わん!');
+ mouth='bark';G.m=V.n=MAX;meter();$('stage').classList.remove('hold');$('hud').style.visibility='hidden';sfx.bark();sfx.bark(.34);$('wan').hidden=false;$('stage').classList.add('jolt');to(P,{rays:1},120);to(P,{sq:-.08,puff:5},120);P.wag=1.4;tellSR('さきち: わん!');
  for(const b of blocks){b.live=true;b.vy=-rnd(420,760);b.vx=rnd(-120,120);b.vr=rnd(-400,400)}
  for(let i=0;i<54;i++)bit('',P.x+rnd(-30,30),P.y+20,{sq:1,c:pick(['#ff8f7a','#4fd1b5','#fffaf0','#d8433a','#9468c8']),vx:rnd(-330,330),vy:rnd(-560,-160),g:620,vr:rnd(-500,500),d:rnd(1.4,2.4)});
  for(let i=0;i<3;i++){await to(P,{y:182},140,'out');await to(P,{y:222,sq:0},150,'in')}
@@ -390,7 +431,7 @@ async function end(won){
  const h=won?`<h2>「わん」の「ん」が ついた!</h2><p>${G.turns}かいで さきちの まけ。<br>でも いちばん うれしそう。${best&&store.plays>1?'<br>いちばん はやい きろく!':''}</p>`:`<h2>「ん」で おわっちゃった</h2><p>さきちの かち。ひざに のって きた。</p>`;
  tellSR(won?'あなたの かち':'さきちの かち');await sheet(h+news,[{t:'もう いっかい',v:1,main:true}]);start();
 }
-function newGame(){for(const b of[...blocks])kill(b);Object.assign(G,{phase:'busy',m:10,hold:false,used:new Set,log:[],no:new Set,near:new Set,news:[],turns:0,fibs:0,gap:0,cat:'',c:'',lastW:'',found:false,love:pick('faotb'.split('')),idle:0});$('wan').hidden=true;$('stage').classList.remove('jolt');$('love').textContent='';$('name').hidden=true;$('hud').hidden=false;$('hud').style.visibility='';$('sheet').hidden=true;P.rays=0;meter()}
+function newGame(){for(const b of[...blocks])kill(b);Object.assign(G,{phase:'busy',m:10,hold:false,used:new Set,log:[],no:new Set,near:new Set,news:[],turns:0,fibs:0,gap:0,cat:'',c:'',lastW:'',found:false,love:pick('faotb'.split('')),idle:0});$('wan').hidden=true;$('stage').classList.remove('jolt');$('love').textContent='';$('name').hidden=true;$('hud').hidden=false;$('hud').style.visibility='';$('sheet').hidden=true;$('full').hidden=true;P.rays=0;V.n=G.m;meter()}
 async function start(){
  newGame();$('next').textContent='';$('chain').textContent='';await calm();talk('',LOVE[G.love]);await wait(1500);
  const[w,show]=pick(FIRST).split('|');talk(show+'!','ぼくから いくよ。');said(w,show);await wait(400);myTurn();
@@ -407,12 +448,12 @@ $('word').addEventListener('input',()=>{G.idle=Math.min(G.idle||0,5);if(dozing)w
 
 function title(){
  G.phase='title';tailM=55;
- sheet(`<p>しりとりで さきちを よろこばせて、<br>「わん!」と いわせたら あなたの かち。</p>`,[{t:'あそぶ',v:1,main:true}]).then(()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}start()});
+ sheet(`<p>しりとりで さきちを よろこばせよう。<br>89まで しっぽを あげて「わん!」と<br>いわせたら あなたの かち。</p>`,[{t:'あそぶ',v:1,main:true}]).then(()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}start()});
  $('sheet').insertAdjacentHTML('beforeend','<p id="credit">ことばの データ: <a href="https://www.edrdg.org/edrdg/licence.html">JMdict (EDRDG)</a> CC BY-SA</p>');
 }
 /* 新しい版に入れ替わっても、あなたの番なら続きから */
 function boot(d){
- if(!d||!d.c)return title();newGame();Object.assign(G,d,{used:new Set(d.used),no:new Set(d.no),near:new Set});meter();if(G.found)$('love').textContent='だいすき: '+CAT[G.love];if(G.hold){P.puff=9;P.shake=1.6}talk(d.log[d.log.length-1]+'!','つづき、いくよ。');myTurn();
+ if(!d||!d.c)return title();newGame();Object.assign(G,d,{used:new Set(d.used),no:new Set(d.no),near:new Set});V.n=G.m;meter();if(G.found)$('love').textContent='だいすき: '+CAT[G.love];if(G.hold){P.puff=9;P.shake=1.6}talk(d.log[d.log.length-1]+'!','つづき、いくよ。');myTurn();
 }
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>G.phase==='me'?{m:G.m,hold:G.hold,used:[...G.used],no:[...G.no],log:G.log,news:G.news,turns:G.turns,fibs:G.fibs,gap:G.gap,cat:G.cat,c:G.c,lastW:G.lastW,found:G.found,love:G.love}:{});

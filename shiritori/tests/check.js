@@ -11,7 +11,7 @@ let bad=0;const ok=(c,m,x='')=>{console.log((c?'OK  ':'NG  ')+m+(c?'':'  '+JSON.
   await p.goto(url+'?speed='+speed);await p.evaluate(()=>document.fonts.ready);return p};
  const until=(p,...ph)=>p.waitForFunction(a=>a.includes(G.phase)&&(G.phase==='me'||!document.getElementById('sheet').hidden),ph,{timeout:12000}).then(()=>p.evaluate(()=>G.phase),async()=>{throw Error('止まった: '+errs+await p.evaluate(()=>JSON.stringify([G.phase,G.c,G.m,G.hold,G.log,$('next').textContent,$('bub').textContent,$('sheet').hidden,$('sheet').textContent,$('word').value,tws.length])))});
  const begin=async p=>{await p.click('#c0');await until(p,'me')};
- const put=async(p,o)=>p.evaluate(o=>{Object.assign(G,o);meter();sayNext()},o);
+ const put=async(p,o)=>p.evaluate(o=>{Object.assign(G,o);V.n=G.m;meter();sayNext()},o);
  const type=async(p,w)=>{await p.fill('#word',w);await p.press('#word','Enter')};
 
 
@@ -54,10 +54,10 @@ let bad=0;const ok=(c,m,x='')=>{console.log((c?'OK  ':'NG  ')+m+(c?'':'  '+JSON.
  await put(p,{c:'も',gap:-9});await type(p,'もちょぽぬ');await p.waitForSelector('#btns.many button');await p.click('#c7');await until(p,'me');ok(await p.evaluate(()=>$('word').value==='もちょぽぬ'&&!G.used.has('もちょぽぬ')),'知らない言葉は「いいなおす」で戻れる');
  await p.press('#word','Enter');await p.waitForSelector('#btns.many button');await p.click('#c1');await until(p,'me');ok(await p.evaluate(()=>catOf('もちょぽぬ')==='a'&&store.dict.length===2),'教えた言葉を覚える');
  ok(await p.evaluate(()=>{G.used.clear();for(let i=0;i<60;i++)if(chooseOwn('も').w==='もちょぽぬ')return true}),'教えた言葉をさきちも使う');
- await put(p,{c:'た',m:85,cat:'',love:'a',gap:-9});await type(p,'たいやき');await until(p,'me');ok(await p.evaluate(()=>G.m===97&&!G.hold),'97ではまだがまんしない',await p.evaluate(()=>G.m));
- await put(p,{c:'か',gap:-9});await type(p,'かえる');await until(p,'me');ok(await p.evaluate(()=>G.hold&&G.m===100),'100でがまん開始');
- await put(p,{c:'け'});await type(p,'けいざい');await until(p,'me');ok(await p.evaluate(()=>!G.hold&&G.m===80||G.used.has('けいざい')),'がまん中のむずかしい言葉は80へ');
- await put(p,{c:'つ',m:100,hold:true,cat:'a'});await type(p,'つばめ');await until(p,'me');ok(await p.evaluate(()=>G.hold),'同じ種類ではとどめにならない');
+ await put(p,{c:'た',m:75,cat:'',love:'a',gap:-9});await type(p,'たいやき');await until(p,'me');ok(await p.evaluate(()=>G.m===87&&!G.hold&&$('num').textContent==='87'&&$('rest').textContent==='うずうず! あと 2'),'87ではまだ。表示は「87」「あと 2」',await p.evaluate(()=>G.m));
+ await put(p,{c:'か',gap:-9});await type(p,'かえる');await until(p,'me');ok(await p.evaluate(()=>G.hold&&G.m===89&&$('num').textContent==='89'&&$('full').hidden&&$('stage').classList.contains('hold')),'89でがまん開始');
+ await put(p,{c:'て'});await type(p,'てつがく');await until(p,'me');ok(await p.evaluate(()=>!G.hold&&G.m===70&&$('num').textContent==='70'),'がまん中のむずかしい言葉は70へ',await p.evaluate(()=>[G.hold,G.m]));
+ await put(p,{c:'つ',m:89,hold:true,cat:'a'});await type(p,'つばめ');await until(p,'me');ok(await p.evaluate(()=>G.hold),'同じ種類ではとどめにならない');
  await put(p,{c:'つ'});await type(p,'つみれ');ok(await until(p,'over')==='over','とどめで「わん!」');ok(await p.evaluate(()=>$('sheet').textContent.includes('さきちの まけ')&&store.best>0&&store.plays===1),'勝ちの画面と記録');
  await p.click('#c0');await until(p,'me');ok(await p.evaluate(()=>G.m===10&&G.turns===0&&G.used.size===1&&$('wan').hidden),'もう一回で最初から');
  await put(p,{c:'う'});await type(p,'うどん');await until(p,'over');ok(await p.evaluate(()=>$('sheet').textContent.includes('さきちの かち')),'「ん」で負け');
@@ -82,15 +82,17 @@ let bad=0;const ok=(c,m,x='')=>{console.log((c?'OK  ':'NG  ')+m+(c?'':'  '+JSON.
   ok(r.side&&r.input&&r.head,n+'で入力欄と顔が見える',r);if(out)await p.screenshot({path:path.join(out,`view-${v.width}x${v.height}.png`)});await p.close()}));
  const looks=async()=>{if(!out)return;                // 5. 見た目の確認用
   const p=await open({deviceScaleFactor:1},5,1);await p.waitForTimeout(700);await p.screenshot({path:path.join(out,'0-title.png')});await begin(p);
-  const snap=async(n,o,w,ms)=>{await put(p,{gap:-9,...o});await type(p,w);let t=0;for(const m of ms){await p.waitForTimeout(m-t);t=m;await p.screenshot({path:path.join(out,`${n}-${m}.png`)})}await until(p,'me')};
+  const snap=async(n,o,w,ms)=>{await put(p,{gap:-9,...o});await type(p,w);if(n[0]==='1')await p.waitForSelector('.plus').then(()=>p.waitForTimeout(250)).then(()=>p.screenshot({path:path.join(out,'1-plus.png')}));let t=0;for(const m of ms){await p.waitForTimeout(m-t);t=m;await p.screenshot({path:path.join(out,`${n}-${m}.png`)})}await until(p,'me')};
   await snap('1-eat',{c:'り',cat:'',m:40},'りんご',[700,1500]);await snap('2-hide',{c:'そ',cat:''},'そうじき',[1500]);await snap('3-tilt',{c:'み',cat:''},'みんしゅしゅぎ',[1500,2100]);
   await snap('4-toy',{c:'ぬ',cat:''},'ぬいぐるみ',[1700]);await snap('5-run',{c:'う',cat:''},'うみ',[1300]);await snap('6-nest',{c:'こ',cat:''},'こたつ',[2300]);
 await p.close()};
+ const looks3=async()=>{if(!out)return;
+  const f=await open({},7,1);await begin(f);await put(f,{c:'こ',cat:'',m:80,gap:-9});await type(f,'こたつ');await f.waitForFunction(()=>!$('full').hidden,null,{timeout:20000});await f.waitForTimeout(400);await f.screenshot({path:path.join(out,'11-full.png')});await until(f,'me');await f.waitForTimeout(200);await f.screenshot({path:path.join(out,'12-hold.png')});await f.close()};
  const looks2=async()=>{if(!out)return;
   const p=await open({},6,1);await begin(p);
   await put(p,{c:'か',cat:'',gap:99,m:30});await type(p,'かえる');await p.waitForFunction(()=>G.phase==='judge'&&!$('sheet').hidden,null,{timeout:20000});await p.waitForTimeout(300);await p.screenshot({path:path.join(out,'7-judge.png')});await p.click('#c0');await until(p,'me');
-  await put(p,{c:'つ',cat:'a',hold:true,m:100});await p.waitForTimeout(200);await type(p,'つみれ');await p.waitForFunction(()=>!$('wan').hidden,null,{timeout:20000});await p.waitForTimeout(420);await p.screenshot({path:path.join(out,'8-wan.png')});await until(p,'over');await p.waitForTimeout(300);await p.screenshot({path:path.join(out,'9-win.png')});
+  await put(p,{c:'つ',cat:'a',hold:true,m:89});await p.waitForTimeout(200);await type(p,'つみれ');await p.waitForFunction(()=>!$('wan').hidden,null,{timeout:20000});await p.waitForTimeout(420);await p.screenshot({path:path.join(out,'8-wan.png')});await until(p,'over');await p.waitForTimeout(300);await p.screenshot({path:path.join(out,'9-win.png')});
   await p.click('#c0');await until(p,'me');await put(p,{c:'う'});await type(p,'うどん');await until(p,'over');await p.waitForTimeout(300);await p.screenshot({path:path.join(out,'10-lose.png')});await p.close()};
- await Promise.all([data(),rounds(),views(),looks(),looks2()]);
+ await Promise.all([data(),rounds(),views(),looks(),looks2(),looks3()]);
  ok(!errs.length,'エラーと外部通信なし',errs.slice(0,5));await b.close();console.log(bad?`NG ${bad}件`:'すべてOK');process.exit(bad?1:0);
 })().catch(e=>{console.error(e);process.exit(1)});
