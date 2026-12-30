@@ -14,7 +14,7 @@ const put = (x, y, z, s) => `<g transform="translate(${x} ${y}) scale(${z})">${s
 const twin = s => `${s}<g transform="matrix(-1 0 0 1 512 0)">${s}</g>`;   // 左右対称
 const group = (...a) => a.join('\n');
 
-// ---- パグ丸の顔 ----
+// ---- さきちの顔 ----
 const eye = (x, y, r) => ball(x, y, r + 8, FUR) + ball(x, y, r, DARK) + ball(x - 14.5, y - 18.7, 19.2, '#fff') + ball(x + 19.2, y + 20.8, 9.4, '#fff');
 const head = group(
   shape('M256 40c126 0 196 66 202 172 7 122-76 184-202 184S47 334 54 212C60 106 130 40 256 40Z', FUR),

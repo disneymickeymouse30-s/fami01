@@ -184,7 +184,7 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
     async 予算と内訳() {
       const p = await open(); await p.fresh(); await p.keys('5 00'); await p.act('.budget span');
       eq(await p.txt('.budget'), '予算 500円あと 500円', '金額を打って「予算」を押す');
-      await p.keys('4 9 8 r8'); eq(await p.txt('.budget b'), '37円オーバー', '予算を超えた額を出す'); await p.waitForTimeout(750); eq(await p.getAttribute('#calc', 'data-mood'), 'oops', '予算を超えると、パグ丸があせる'); await p.shot('over');
+      await p.keys('4 9 8 r8'); eq(await p.txt('.budget b'), '37円オーバー', '予算を超えた額を出す'); await p.waitForTimeout(750); eq(await p.getAttribute('#calc', 'data-mood'), 'oops', '予算を超えると、さきちがあせる'); await p.shot('over');
       await p.row(1); await p.act('.eat'); await p.waitForTimeout(1500); eq(await p.getAttribute('#calc', 'data-mood'), '', '消して予算に収まると、いつもの顔に戻る');
       await p.act('.clear'); await p.keys('2 3 8 r8 1 3 8 × 3 r8 3 2 8 r10'); await p.act('[data-sheet=detail]'); await p.shot('detail');
       const rows = () => p.evaluate(() => [...document.querySelectorAll('#calc tbody tr')].map(r => [...r.children].map(c => c.textContent).join('|')));
@@ -279,13 +279,13 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
       eq(names, ['まるごとパグ', 'いちごミルク', 'おさんぽ日和', 'ドット絵', 'おやすみ'], '「きせかえ」を押すと、5つの顔が並ぶ'); eq([await p.isVisible('#calc .list'), await keyAt(p)], [true, at], '選んでいる間も、明細とキーは見えていて、動かない');
       for (const [i, id] of SKINS.entries()) {
         await p.act(`.faces [data-id=${id}]`); await still(); const v = await p.see();
-        eq([await skin(), await p.txt('.wear p'), await p.evaluate(() => [...document.querySelectorAll('#calc .faces [aria-pressed=true]')].map(e => e.dataset.id).join()), v.total, v.list, v.in, same(await keyAt(p), at)], [id, 'どのパグ丸にする？' + names[i], id, before.total, before.list, before.in, true], `${names[i]} に着替える。かごも、打ちかけの金額も、キーの場所もそのまま`);
-        ok(await p.evaluate(() => { const c = document.querySelector('meta[name=theme-color]').content; return /^#[\da-f]{6}$/.test(c) && c === getComputedStyle(document.querySelector('#calc')).getPropertyValue('--top').trim(); }) && await p.locator('#calc .scene svg').count() > 0, `${names[i]} のパグ丸が出て、スマホの上の帯も同じ色になる`);
+        eq([await skin(), await p.txt('.wear p'), await p.evaluate(() => [...document.querySelectorAll('#calc .faces [aria-pressed=true]')].map(e => e.dataset.id).join()), v.total, v.list, v.in, same(await keyAt(p), at)], [id, 'どのさきちにする？' + names[i], id, before.total, before.list, before.in, true], `${names[i]} に着替える。かごも、打ちかけの金額も、キーの場所もそのまま`);
+        ok(await p.evaluate(() => { const c = document.querySelector('meta[name=theme-color]').content; return /^#[\da-f]{6}$/.test(c) && c === getComputedStyle(document.querySelector('#calc')).getPropertyValue('--top').trim(); }) && await p.locator('#calc .scene svg').count() > 0, `${names[i]} のさきちが出て、スマホの上の帯も同じ色になる`);
       }
       eq(new Set(await p.evaluate(async ids => { const r = []; for (const id of ids) { document.querySelector(`#calc .faces [data-id=${id}]`).click(); r.push(document.querySelector('meta[name=theme-color]').content); } return r; }, SKINS)).size, 5, '帯の色は、5つとも違う'); await still();
       await p.act('.wear .done'); eq([await p.isVisible('#calc .wear'), await p.isVisible('#calc .in'), (await p.see()).in], [false, true, '198'], '閉じると、打ちかけの金額が見える');
       await p.act('[data-sheet=wear]'); await p.key('0'); eq([await p.isVisible('#calc .wear'), (await p.see()).in], [false, '1,980'], '開いたままキーを打っても、続きが打てる');
-      const seen = [], notes = []; for (let i = 0; i < 5; i++) { await p.act('.pet'); seen.push(await skin()); notes.push((await p.see()).note); } eq([seen, notes], [SKINS, names.map(n => n + 'に着替えました')], 'パグ丸を押すたびに、次のデザインに着替える');
+      const seen = [], notes = []; for (let i = 0; i < 5; i++) { await p.act('.pet'); seen.push(await skin()); notes.push((await p.see()).note); } eq([seen, notes], [SKINS, names.map(n => n + 'に着替えました')], 'さきちを押すたびに、次のデザインに着替える');
       await still(); await p.key('r10'); for (let i = 0; i < 5; i++) { await p.act('.pet'); for (const k of ['7', 'r8']) await p.touchscreen.tap(...mid(at[k])); } eq((await p.see()).list.slice(4), Array(5).fill('8% 7'), '着替えの動きの間に打っても、1つも抜けない');
       await still(); await p.act('.pet'); await p.act('[data-sheet=prefs]'); await p.act('.pet'); await still(); eq([await skin(), await p.isVisible('#calc .prefs')], ['ichigo', true], '設定を開いていても着替えられる');
       await p.addInitScript(() => { window.seen = []; new MutationObserver(() => { const v = document.querySelector('#calc')?.dataset.skin; if (v !== undefined && seen.at(-1) !== v) seen.push(v); }).observe(document, { subtree: true, childList: true, attributes: true }); });
@@ -293,12 +293,12 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
     },
 
     async もぐもぐ() {
-      // 胴のまん中を縦に見て、パグ丸の色が空の色で途切れないか（口だけでなく胴まで縮むと、体が割れて見える）
+      // 胴のまん中を縦に見て、さきちの色が空の色で途切れないか（口だけでなく胴まで縮むと、体が割れて見える）
       const p = await open({}, { skin: 'dot' }), line = async (mood, t) => {
         const box = await p.evaluate(([mood, t]) => { document.querySelector('#calc').dataset.mood = mood; for (const a of document.getAnimations()) { a.pause(); a.currentTime = t; } const r = document.querySelector('#calc .px').getBoundingClientRect(); return { x: Math.round(r.x + r.width * .4), y: Math.round(r.y), width: 2, height: Math.round(r.height) }; }, [mood, t]);
         return ruler.evaluate(async s => { const im = new Image(); im.src = 'data:image/png;base64,' + s; await im.decode(); const g = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }).getContext('2d'); g.drawImage(im, 0, 0); let r = ''; for (let y = 0; y < im.height; y++) r += [...g.getImageData(0, y, 1, 1).data].slice(0, 3).join() === '59,47,124' ? '-' : '#'; return r; }, (await p.screenshot({ clip: box })).toString('base64'));
       }, still = await line('', 0), yum = []; for (const t of [40, 120, 200, 280]) yum.push(await line('yum', t));
-      ok(/-#{20,}/.test(still) && yum.every(y => y === still), 'ドット絵のパグ丸は、食べている間も体が割れない');
+      ok(/-#{20,}/.test(still) && yum.every(y => y === still), 'ドット絵のさきちは、食べている間も体が割れない');
     },
 
     async お手本() {
@@ -372,7 +372,7 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
     async 動きを減らす設定() {
       const p = await open({ reducedMotion: 'reduce' }); await p.row(1); await p.act('.eat'); eq([await p.locator('.fly').count(), (await p.see()).list.length], [0, 2], '動きを減らす設定では、金額が飛ばず、消えるだけ');
       await p.act('.pet'); eq([await p.locator('.old').count(), await p.getAttribute('#calc', 'data-skin')], [0, 'ichigo'], '動きを減らす設定では、すぐに着替わる');
-      const q = await open(); await q.row(1); await q.act('.eat'); ok(await q.locator('.fly').count() === 1, '消した金額が、パグ丸の口へ飛ぶ'); await q.key('5'); eq((await q.see()).in, '1,985', '飛んでいるあいだも、次の数字を打てる'); await q.waitForTimeout(800); eq(await q.locator('.fly').count(), 0, '飛んだ飾りは残らない');
+      const q = await open(); await q.row(1); await q.act('.eat'); ok(await q.locator('.fly').count() === 1, '消した金額が、さきちの口へ飛ぶ'); await q.key('5'); eq((await q.see()).in, '1,985', '飛んでいるあいだも、次の数字を打てる'); await q.waitForTimeout(800); eq(await q.locator('.fly').count(), 0, '飛んだ飾りは残らない');
       await q.act('.pet'); ok(await q.locator('.old').count() === 1, '着替えると、前の見た目が押した所へ吸いこまれる'); await q.waitForTimeout(700); eq(await q.locator('.old').count(), 0, '前の見た目は残らない');
     },
   };
@@ -413,7 +413,7 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
     eq([...low], [], `${id}: 文字${n}か所が、実際の背景の上で読みやすい${id === 'dot' || id === 'yoru' ? '。字のそばに星もない' : ''}`);
   };
 
-  // どのデザインでも、キーは同じ場所・同じ大きさ。文字ははみ出さず、パグ丸は合計の数字に重ならない
+  // どのデザインでも、キーは同じ場所・同じ大きさ。文字ははみ出さず、さきちは合計の数字に重ならない
   const spots = {};
   for (const [w, h] of [[320, 500], [360, 600], [375, 553], [390, 664], [412, 780], [430, 860], [844, 390], [768, 1024], [1280, 860]]) parts[`大きさ ${w}×${h}`] = async () => {
     const res = await Promise.all(SKINS.map(async id => {
@@ -425,7 +425,7 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
         for (const e of document.querySelectorAll('#calc :is(.faces button,.wear .done,.tools button)')) { const z = box(e); if (e.offsetParent && (z.width < 32 || z.height < 40 || e.closest('.faces') && z.width < (innerWidth < 350 ? 40 : 44) || z.left < 0 || z.right > innerWidth + .5)) r.push(`ボタンが小さい・切れている ${e.className || e.dataset.id || e.textContent} ${z.width.toFixed(0)}×${z.height.toFixed(0)}`); }
         const T = text(q('.total')), hit = (a, b, m = 0) => a.left < b.right - m && a.right > b.left + m && a.top < b.bottom - m && a.bottom > b.top + m;
         const pugs = [...document.querySelectorAll('#calc .scene svg:is(.eye,.hug,.walk,.px,.moon)')].map(box), d = { left: T.left, right: T.right, top: T.top + T.height * .16, bottom: T.bottom - T.height * .16 };
-        if (pugs.some(x => hit(x, d, digits > 5 ? 9 : 6))) r.push('パグ丸が合計に重なる');
+        if (pugs.some(x => hit(x, d, digits > 5 ? 9 : 6))) r.push('さきちが合計に重なる');
         for (const s of ['.budget span', '.budget b', '.sum p']) { const e = q(s); if (e.offsetParent && e.textContent && hit(text(e), d, 2)) r.push('合計が文字と重なる ' + s); }
         if (h <= 640 && ['.budget span', '.budget b'].some(s => box(q(s)).width && (box(q(s)).left < text(q('.clear')).right || box(q(s)).right > text(q('[data-sheet=detail]')).left))) r.push('予算が左右のボタンと重なる');
         return r.map(x => `${name}: ${x}`); }, [name, digits, h]);
