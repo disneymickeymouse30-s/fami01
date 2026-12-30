@@ -1,10 +1,12 @@
 // 使い方: node calc/tests/check.js [スクショ保存先]
 //   書体が読めない場所（圏外など）の見え方で調べる。FONTS=1 を付けると、本物の書体を読みこんで調べる
+//   ONLY=大きさ で名前にその字がある組だけ、ONLY='^(?!大きさ)' でその残りを調べる（2つに分けて同時に動かすと速い）。TIME=1 で組ごとの秒数も出す
 // 1) 計算: 端数処理・割引・税率の日付を、整数だけで書いた別の計算と突き合わせる
 // 2) 操作: 指の操作（2本指の重ね打ち、キーのすき間、長押し）で、買い物の流れと「選んで消す」を一通り打つ
 // 3) 見た目: 5つのデザイン全部で、はみ出し・キーの大きさと場所・文字の読みやすさを調べる
+// 4) 圏外: 一度開いたあとサーバーを止めて、開き直せるかを調べる
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http');
-const FILE = path.resolve(__dirname, '../prototype.html'), out = process.argv[2];
+const FILE = path.resolve(__dirname, '../index.html'), out = process.argv[2];
 const SKINS = ['maru', 'ichigo', 'sanpo', 'dot', 'yoru'];
 let bad = 0, n = 0;
 const ok = (c, m) => { n++; console.log((c ? 'OK  ' : 'NG  ') + m); if (!c) bad++; };
@@ -42,18 +44,18 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
   const html = fs.readFileSync(FILE, 'utf8'), has = new Set(decodeURIComponent(/M\+PLUS\+Rounded[^"]*text=([^"]*)/.exec(html)[1]));
   const said = html.slice(html.indexOf('<body')).replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/ .*$/gm, '$1');
   const lack = [...new Set(said.match(/[^\x00-\x7f]/g))].filter(c => !has.has(c)).join('');
-  ok(!lack, '画面に出る字は、すべて書体の読みこみに入っている' + (lack && `  足りない字=「${lack}」（M PLUS Rounded 1c と DotGothic16 のリンクの text= の最後に足す）`));
+  ok(!lack && require('../tools/fonts.js').put(html) === html, '画面に出る字は、すべて書体の読みこみに入っている' + (lack && `  足りない字=「${lack}」（node calc/tools/fonts.js を動かす）`));
 }
 
 // ---- 2) 操作 3) 見た目 ----
 (async () => {
   // file: で開くと、試験用の初期スクリプトと重なったときに保存の読み書きがずれるので、手元のサーバーから開く
-  const TYPE = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
-  const srv = http.createServer((q, r) => {
+  const TYPE = { '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.js': 'text/javascript' };
+  const serve = (q, r) => {
     const f = q.url === '/' ? FILE : path.join(path.dirname(FILE), path.normalize(q.url.split('?')[0]));
     if (!fs.existsSync(f)) { r.statusCode = 404; return r.end(); }
     r.setHeader('content-type', TYPE[path.extname(f)] || 'text/plain'); r.end(fs.readFileSync(f));
-  }).listen(0, '127.0.0.1');
+  }, srv = http.createServer(serve).listen(0, '127.0.0.1');
   await new Promise(r => srv.once('listening', r));
   const b = await chromium.launch(), errs = [], PAGE = `http://127.0.0.1:${srv.address().port}/`;
   const got = new Map(), font = async r => {   // 書体は1回だけ取りに行き、あとは使い回す
@@ -61,12 +63,13 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
     const u = r.request().url(); if (!got.has(u)) got.set(u, r.fetch().then(async x => ({ status: x.status(), headers: x.headers(), body: await x.body() })));
     try { await r.fulfill(await got.get(u)); } catch { got.delete(u); await r.abort().catch(() => {}); }
   };
-  // look を渡さなければ、はじめて開いた人と同じ状態（一覧）から始まる
-  async function open(o = {}, look = { skin: 'maru', view: 'calc' }, before) {
-    const c = await b.newContext({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, ...o }), p = await c.newPage();
+  // ふだんは、買い物の途中（5点で1,064円、198円を打ちかけ）から始める。look が null なら、はじめて開いた人と同じ
+  const it = (e, r, q = 1, ds = []) => ({ e, q, ds, r }), CART = { items: [it('238', 8), it('328', 10), it('138', 8, 3)], s: '198', ds: [], q: 1, budget: 2000 };
+  async function open(o = {}, look = { skin: 'maru' }, before) {
+    const c = await b.newContext({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', ...o }), p = await c.newPage();
     p.on('pageerror', e => errs.push(e.message)); p.on('dialog', d => { errs.push('確認画面が出た: ' + d.message()); d.dismiss(); });
     await p.route(/fonts\.g/, font); if (before) await before(p);
-    if (look) await p.addInitScript(l => { if (!localStorage.getItem('kaimono-dentaku-look')) localStorage.setItem('kaimono-dentaku-look', l); }, JSON.stringify(look));
+    if (look) await p.addInitScript(([l, k]) => { if (!localStorage.getItem('kaimono-dentaku-look')) { localStorage.setItem('kaimono-dentaku-look', l); localStorage.setItem('kaimono-dentaku-1', k); } }, [JSON.stringify(look), JSON.stringify(CART)]);
     await p.goto(PAGE);
     p.setDefaultTimeout(5000); if (process.env.FONTS) await p.evaluate(() => document.fonts.ready);
     p.key = k => p.tap(`#calc .pad [data-k="${k}"]`);
@@ -74,6 +77,7 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
     p.row = i => p.tap(`#calc .list li:nth-child(${i}) button`);
     p.act = s => p.tap('#calc ' + s);
     p.fresh = async () => { if (await p.evaluate(() => document.querySelector('#calc .total').textContent !== '0円' || document.querySelector('#calc .in').textContent)) await p.act('.clear'); };
+    p.rates = () => p.evaluate(() => [...document.querySelectorAll('#calc .rates small')].map(e => e.textContent));
     p.txt = s => p.evaluate(s => document.querySelector('#calc ' + s).textContent, s);
     p.see = () => p.evaluate(() => { const q = s => document.querySelector('#calc ' + s); return { total: q('.total').textContent, in: q('.in').textContent, note: q('.note').textContent,
       list: [...document.querySelectorAll('#calc .list button')].map(e => [...e.children].map(x => x.textContent.trim()).filter(Boolean).join(' ')) }; });
@@ -81,19 +85,20 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
     p.shot = async n => { if (out) await p.screenshot({ path: path.join(out, n + '.png') }); };
     return p;
   }
+  // ドット絵はふちの3pxをキーの外に描くので、デザインどうしは中心の場所で比べる
+  const mid = ([x, y, w, h]) => [x + w / 2, y + h / 2], same = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every(k => Math.hypot(mid(a[k])[0] - mid(b[k])[0], mid(a[k])[1] - mid(b[k])[1]) < 1.5);
   const keyAt = async p => { await p.waitForFunction(() => !document.querySelector('#calc .pad .on')); return p.evaluate(() => Object.fromEntries([...document.querySelectorAll('#calc .pad button')].filter(e => e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return [e.dataset.k, [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)]]; }))); };
 
   const parts = {
     async 基本() {
-      const p = await open();
-      eq((await p.see()).total, '1,064円', '見本のかご 合計1,064円'); ok(/見本/.test((await p.see()).note), '見本であることを知らせる');
-      eq([await p.txt('.count'), await p.txt('.budget b')], ['税込・5点', 'あと 936円'], '点数と予算の残り');
-      await p.reload(); ok(/見本/.test((await p.see()).note), '開き直しても、見本であることを知らせる');
-      await p.keys('5 0'); eq((await p.see()).in, '50', '見本の金額の続きにならず、打った数字だけが入る'); await p.key('⌫'); await p.key('⌫');
-      await p.act('.clear'); eq([(await p.see()).total, await p.txt('.budget')], ['0円', '予算を決める'], '空にすると、見本の予算も消える'); await p.act('.act'); eq([(await p.see()).total, await p.txt('.budget b')], ['1,064円', 'あと 936円'], '元に戻すと、見本も予算も戻る');
-      await p.keys('3 00 0'); await p.act('.budget span'); await p.act('.budget span'); await p.keys('3 00 0'); await p.act('.budget span'); await p.act('.clear'); eq(await p.txt('.budget b'), 'あと 3,000円', '自分で決めた予算は、見本を空にしても残る');
-      await p.reload(); ok(!/見本/.test((await p.see()).note), '見本を消したあとは、見本と出さない');
-      await p.keys('1 9 8'); eq(await p.evaluate(() => [...document.querySelectorAll('#calc .rates small')].map(e => e.textContent)), ['＋217円', '＋213円', '＋199円', '＋198円'], '198を打つと、各キーに足される税込額が出る');
+      const p = await open({}, null);
+      eq([await p.see(), await p.txt('.budget'), await p.txt('.empty')], [{ total: '0円', in: '', note: '', list: [] }, '予算を決める', '値札の金額を打って、\n税率を押すと合計に足されます'], 'はじめて開くと、かごは空で、使い方が出る');
+      ok(await p.isVisible('#calc .wear') && await p.isVisible('#calc [data-k="5"]'), 'はじめて開いたときは、5つのデザインを選ぶ所が開いている'); await p.shot('first');
+      await p.keys('1 9 8'); eq([await p.isVisible('#calc .wear'), (await p.see()).in], [false, '198'], '選ばずに打ち始めても、そのまま使える');
+      eq(await p.rates(), ['＋217円', '＋213円', '＋199円', '＋198円'], '198を打つと、各キーに足される税込額が出る');
+      await p.key('r8'); await p.reload(); eq([await p.isVisible('#calc .wear'), (await p.see()).list], [false, ['8% 198']], '2回目からはすぐに電卓が出て、かごも残っている');
+      const q = await open(); eq([(await q.see()).total, await q.txt('.count'), await q.txt('.budget b')], ['1,064円', '税込・5点', 'あと 936円'], '合計と、点数と、予算の残り');
+      await q.act('.clear'); eq([(await q.see()).total, await q.txt('.budget b')], ['0円', 'あと 2,000円'], '空にしても、予算は残る'); await q.act('.act'); eq((await q.see()).total, '1,064円', '元に戻すと、かごが戻る');
     },
 
     async 買い物の流れ() {
@@ -224,13 +229,19 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
       await p.fresh(); await p.waitForTimeout(650); await p.focus('#calc [data-k="7"]'); await p.keyboard.press('Space'); eq((await p.see()).in, '7', '読み上げ機能やキーボードの決定でも、1回だけ入る');
     },
 
-    async 左手と4月() {
+    async 左手() {
       const p = await open(), R = await keyAt(p); await p.act('[data-sheet=prefs]'); await p.shot('prefs'); await p.act('[data-set=hand] [data-v=L]'); await p.act('.prefs .done'); const L = await keyAt(p); await p.shot('left');
       ok(R.r8[0] > R[9][0] && L.r8[0] < L[7][0], '左手用は、税率キーが左に来る'); ok(L[7][0] < L[8][0] && L[8][0] < L[9][0], '数字の並びは変わらない');
       ok(R['⌫'][0] > R['÷'][0] && L['⌫'][0] < L['÷'][0], '左手用は、⌫も左に来る');
-      await p.fresh(); const lab = () => p.evaluate(() => [...document.querySelectorAll('#calc .rates small')].map(e => e.textContent));
-      await p.act('[data-sheet=prefs]'); await p.act('[data-set=after] [data-v="1"]'); await p.act('.prefs .done');
-      eq((await lab()).slice(0, 3), ['日用品・酒', '新聞など', '食品'], '4月以降は「食品」が1%キーへ移る'); eq(await keyAt(p), L, 'キーの場所は動かない');
+    },
+
+    async 食品の税率が変わる日() {
+      const p = await open({ timezoneId: 'Asia/Tokyo' }, undefined, p => p.clock.setFixedTime('2027-03-31T23:59:00+09:00')); await p.fresh();
+      const at = await keyAt(p), old = ['日用品・酒', '食品', '4月から食品', 'そのまま足す'], now = ['日用品・酒', '新聞など', '食品', 'そのまま足す'];
+      eq(await p.rates(), old, '2027年3月31日は、8%キーが「食品」');
+      await p.clock.setFixedTime('2027-04-01T00:00:00+09:00'); await p.keys('5 ⌫'); eq(await p.rates(), now, '4月1日になると、開いたままでも「食品」が1%キーへ移る'); eq(await keyAt(p), at, 'キーの場所は動かない');
+      await p.clock.setFixedTime('2029-03-31T23:59:00+09:00'); await p.reload(); const end = await p.rates(); await p.clock.setFixedTime('2029-04-01T00:00:00+09:00'); await p.reload();
+      eq([end, await p.rates()], [now, ['日用品・酒', '食品', '3月で終了', 'そのまま足す']], '2029年4月1日に、「食品」が8%キーへ戻る');
     },
 
     async 保存() {
@@ -241,65 +252,116 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
       // 前の版で保存したデータ（デザインの記録がないもの）
       await p.evaluate(() => localStorage.setItem('kaimono-dentaku-1', JSON.stringify({ items: [{ e: '238', q: 1, ds: [], r: 8 }, { e: '100', q: 2, ds: [20], r: 10 }], s: '5', ds: [], q: 1, budget: 3000, hand: 'L', round: 'round', after: false, sample: false }))); await p.reload();
       v = await p.see(); eq([v.list, v.in, await p.txt('.budget span'), await p.getAttribute('#calc .pad', 'data-hand')], [['8% 238', '10% 100 × 2 20%引 160'], '5', '予算 3,000円', 'L'], '前の版のかご・予算・左手の設定を引きつぐ');
+      // 試作のころのデータ（見本の3行・見本の予算・見本の打ちかけが入っていた）
+      await p.evaluate(k => { localStorage.setItem('kaimono-dentaku-1', k); localStorage.setItem('kaimono-dentaku-look', '{"skin":"sanpo","view":"plan"}'); }, JSON.stringify({ ...CART, items: [...CART.items, it('98', 1)], hand: 'R', round: 'floor', after: true, sample: true })); await p.reload();
+      v = await p.see(); eq([v.list, v.in, await p.txt('.budget'), await p.getAttribute('#calc', 'data-skin')], [['1% 98'], '', '予算を決める', 'sanpo'], '試作の見本だけが消えて、自分で足した行とデザインは残る');
       for (const s of ['{こわれた', '{"items":[{"e":"alert(1)","r":8},{"e":"100","q":-3,"r":8},{"e":"50","r":99}],"s":"<b>","budget":"x"}', '5', 'null']) {
         await p.evaluate(s => { localStorage.setItem('kaimono-dentaku-1', s); localStorage.setItem('kaimono-dentaku-look', s.replace('items', 'skin')); }, s); await p.reload();
         ok(await p.evaluate(() => /^[\d,]+円$/.test(document.querySelector('#calc .total').textContent) && document.querySelector('#calc').dataset.skin === 'maru'), '保存データがこわれていても開く ' + s.slice(0, 24));
       }
     },
 
-    async 一覧と着替え() {
-      const p = await open({}, null), skin = () => p.getAttribute('#calc', 'data-skin'), shown = () => p.evaluate(() => [document.querySelector('.plan').offsetParent !== null, document.querySelector('#calc').offsetParent !== null]);
-      eq([await shown(), await p.locator('.card').count()], [[true, false], 5], 'はじめて開くと、5つのデザインの一覧が出る'); await p.shot('gallery');
-      const names = await p.evaluate(() => [...document.querySelectorAll('.card h2')].map(e => e.textContent)); eq(names, ['1 まるごとパグ', '2 いちごミルク', '3 おさんぽ日和', '4 ドット絵', '5 おやすみ'], names.join('・'));
-      eq(await p.evaluate(() => [...document.querySelectorAll('.mini')].map(m => { const a = m.getBoundingClientRect(), b = m.firstElementChild.getBoundingClientRect(); return Math.abs(a.width - b.width) < 1 && Math.abs(a.height - b.height) < 2 && m.querySelectorAll('.scene svg').length > 0 && m.querySelector('.total').textContent === '1,064円'; })), [true, true, true, true, true], '一覧の5台に、本物の電卓とパグ丸が縮小されて出る');
-      for (const [i, id] of SKINS.entries()) { await p.tap(`.card:nth-child(${i + 1})`); eq([await skin(), await shown()], [id, [false, true]], `${names[i]} を押すと、その電卓が開く`); if (i < 4) await p.act('.back'); }
-      await p.keys('5 r8'); await p.reload(); eq([await skin(), await shown()], ['yoru', [false, true]], '次に開いたときも、選んだデザインの電卓から始まる');
-      const seen = []; for (let i = 0; i < 5; i++) { await p.act('.pet'); seen.push(await skin()); } eq(seen, SKINS, '電卓のパグ丸を押すたびに、次のデザインに変わる'); eq((await p.see()).list.at(-1), '8% 5', '着替えても、かごの中身は変わらない');
-      await p.act('[data-sheet=prefs]'); await p.act('.faces [data-id=dot]'); eq([await skin(), await p.isVisible('#calc .prefs')], ['dot', true], '設定の顔ボタンでも着替えられる'); await p.act('.more'); eq(await shown(), [true, false], '「5つを並べて見る」で一覧に戻る');
-      const w = await open({ viewport: { width: 1280, height: 860 }, hasTouch: false, isMobile: false }, null); await w.click('.card:nth-child(3)'); eq([await w.getAttribute('#calc', 'data-skin'), await w.isVisible('.plan'), await w.isVisible('#calc')], ['sanpo', true, true], 'パソコンでは、一覧と電卓が並び、押すとその場で着替える'); await w.shot('wide');
+    async きせかえ() {
+      const p = await open(), skin = () => p.getAttribute('#calc', 'data-skin'), before = await p.see(), at = await keyAt(p), still = () => p.waitForFunction(() => !document.querySelector('.old'));
+      await p.act('[data-sheet=wear]'); const names = await p.evaluate(() => [...document.querySelectorAll('#calc .faces button')].map(e => e.getAttribute('aria-label')));
+      eq(names, ['まるごとパグ', 'いちごミルク', 'おさんぽ日和', 'ドット絵', 'おやすみ'], '「きせかえ」を押すと、5つの顔が並ぶ'); eq([await p.isVisible('#calc .list'), await keyAt(p)], [true, at], '選んでいる間も、明細とキーは見えていて、動かない');
+      for (const [i, id] of SKINS.entries()) {
+        await p.act(`.faces [data-id=${id}]`); await still(); const v = await p.see();
+        eq([await skin(), await p.txt('.wear p'), await p.evaluate(() => [...document.querySelectorAll('#calc .faces [aria-pressed=true]')].map(e => e.dataset.id).join()), v.total, v.list, v.in, same(await keyAt(p), at)], [id, 'どのパグ丸にする？' + names[i], id, before.total, before.list, before.in, true], `${names[i]} に着替える。かごも、打ちかけの金額も、キーの場所もそのまま`);
+        ok(await p.evaluate(() => { const c = document.querySelector('meta[name=theme-color]').content; return /^#[\da-f]{6}$/.test(c) && c === getComputedStyle(document.querySelector('#calc')).getPropertyValue('--top').trim(); }) && await p.locator('#calc .scene svg').count() > 0, `${names[i]} のパグ丸が出て、スマホの上の帯も同じ色になる`);
+      }
+      eq(new Set(await p.evaluate(async ids => { const r = []; for (const id of ids) { document.querySelector(`#calc .faces [data-id=${id}]`).click(); r.push(document.querySelector('meta[name=theme-color]').content); } return r; }, SKINS)).size, 5, '帯の色は、5つとも違う'); await still();
+      await p.act('.wear .done'); eq([await p.isVisible('#calc .wear'), await p.isVisible('#calc .in'), (await p.see()).in], [false, true, '198'], '閉じると、打ちかけの金額が見える');
+      await p.act('[data-sheet=wear]'); await p.key('0'); eq([await p.isVisible('#calc .wear'), (await p.see()).in], [false, '1,980'], '開いたままキーを打っても、続きが打てる');
+      const seen = [], notes = []; for (let i = 0; i < 5; i++) { await p.act('.pet'); seen.push(await skin()); notes.push((await p.see()).note); } eq([seen, notes], [SKINS, names.map(n => n + 'に着替えました')], 'パグ丸を押すたびに、次のデザインに着替える');
+      await still(); await p.key('r10'); for (let i = 0; i < 5; i++) { await p.act('.pet'); for (const k of ['7', 'r8']) await p.touchscreen.tap(...mid(at[k])); } eq((await p.see()).list.slice(4), Array(5).fill('8% 7'), '着替えの動きの間に打っても、1つも抜けない');
+      await still(); await p.act('.pet'); await p.act('[data-sheet=prefs]'); await p.act('.pet'); await still(); eq([await skin(), await p.isVisible('#calc .prefs')], ['ichigo', true], '設定を開いていても着替えられる');
+      await p.addInitScript(() => { window.seen = []; new MutationObserver(() => { const v = document.querySelector('#calc')?.dataset.skin; if (v !== undefined && seen.at(-1) !== v) seen.push(v); }).observe(document, { subtree: true, childList: true, attributes: true }); });
+      await p.reload(); eq([await skin(), await p.evaluate(() => [seen, document.documentElement.dataset.page])], ['ichigo', [['ichigo'], 'ichigo']], '次に開いたときも同じデザイン。途中でほかのデザインが見えることもない');
+    },
+
+    async もぐもぐ() {
+      // 胴のまん中を縦に見て、パグ丸の色が空の色で途切れないか（口だけでなく胴まで縮むと、体が割れて見える）
+      const p = await open({}, { skin: 'dot' }), line = async (mood, t) => {
+        const box = await p.evaluate(([mood, t]) => { document.querySelector('#calc').dataset.mood = mood; for (const a of document.getAnimations()) { a.pause(); a.currentTime = t; } const r = document.querySelector('#calc .px').getBoundingClientRect(); return { x: Math.round(r.x + r.width * .4), y: Math.round(r.y), width: 2, height: Math.round(r.height) }; }, [mood, t]);
+        return ruler.evaluate(async s => { const im = new Image(); im.src = 'data:image/png;base64,' + s; await im.decode(); const g = Object.assign(document.createElement('canvas'), { width: im.width, height: im.height }).getContext('2d'); g.drawImage(im, 0, 0); let r = ''; for (let y = 0; y < im.height; y++) r += [...g.getImageData(0, y, 1, 1).data].slice(0, 3).join() === '59,47,124' ? '-' : '#'; return r; }, (await p.screenshot({ clip: box })).toString('base64'));
+      }, still = await line('', 0), yum = []; for (const t of [40, 120, 200, 280]) yum.push(await line('yum', t));
+      ok(/-#{20,}/.test(still) && yum.every(y => y === still), 'ドット絵のパグ丸は、食べている間も体が割れない');
     },
 
     async お手本() {
       const p = await open({ viewport: { width: 1280, height: 860 }, hasTouch: false, isMobile: false }, undefined, p => p.clock.install());
-      const want = ['327円', '661円', '447円', '429円', '360円', '213円', '213円', '1,638円', '199円'], got = [], before = await p.see(); let v;
+      const want = ['327円', '661円', '447円', '429円', '360円', '213円', '213円', '1,638円', '199円'], got = [], before = await p.see(), play = async i => { await p.click('#calc [data-sheet=prefs]'); await p.click(`[data-demo="${i}"]`); }; let v;
       for (let i = 0; i < want.length; i++) {
-        await p.click(`[data-demo="${i}"]`); if (i === 8) eq(await p.evaluate(() => document.querySelector('#calc .rates .r1 small').textContent), '食品', '4月のお手本で「食品」が1%キーに出る');
+        await play(i); if (i === 8) eq(await p.evaluate(() => document.querySelector('#calc .rates .r1 small').textContent), '食品', '4月のお手本で「食品」が1%キーに出る');
         for (let n = 0; n < 60 && (await p.isHidden('#calc .act') || (await p.txt('.act')) !== '自分のかごに戻る'); n++) await p.clock.runFor(400);
         got.push(await p.txt('.total'));
       }
       eq(got, want, 'お手本9つの合計'); await p.click('#calc .act'); const after = await p.see(); eq([after.total, after.list, after.in], [before.total, before.list, before.in], 'お手本のあと、自分のかごに戻る');
-      await p.click('[data-demo="1"]'); await p.clock.runFor(1500); await p.click('#calc .clear'); eq((await p.see()).list, before.list, 'お手本の途中で「空にする」を押しても、自分のかごは消えない');
-      await p.click('[data-demo="1"]'); await p.clock.runFor(1500); await p.click('#calc [data-k="5"]'); v = await p.see(); eq([v.list, v.in], [before.list, '5'], 'お手本の途中でキーを押すと、自分のかごに戻って打てる');
+      await play(1); await p.clock.runFor(1500); await p.click('#calc .clear'); eq((await p.see()).list, before.list, 'お手本の途中で「空にする」を押しても、自分のかごは消えない');
+      await play(1); await p.clock.runFor(1500); await p.click('#calc [data-sheet=wear]'); v = await p.see(); eq([v.list, v.in, await p.isVisible('#calc .wear')], [before.list, before.in, true], 'お手本の途中で「きせかえ」を押すと、自分のかごに戻って選べる');
+      await play(1); await p.clock.runFor(1500); await p.click('#calc [data-k="5"]'); v = await p.see(); eq([v.list, v.in], [before.list, '1,985'], 'お手本の途中でキーを押すと、自分のかごに戻って続きが打てる');
       await p.keyboard.press('Escape'); await p.keyboard.type('00'); await p.keyboard.press('Backspace'); await p.keyboard.press('Backspace'); await p.keyboard.press('Enter');
-      eq((await p.see()).list.at(-1), '8% 5', 'パソコンのキーボードでも打てる');
+      eq((await p.see()).list.at(-1), '8% 1,985', 'パソコンのキーボードでも打てる');
       await p.focus('#calc .list li:nth-child(2) button'); await p.keyboard.press('Space'); eq([await p.sel(), await p.evaluate(() => document.activeElement.dataset.i)], [[2], '1'], 'キーボードだけでも行を選べて、選んだ行に印が残る');
-      await p.keyboard.press('Delete'); eq((await p.see()).list, [before.list[0], before.list[2], '8% 5'], 'Deleteキーで、選んだ行を消せる');
-      const q = await open({}, null, p => p.clock.install()); await q.tap('[data-demo="0"]'); for (let n = 0; n < 60 && (await q.isHidden('#calc .act') || (await q.txt('.act')) !== '一覧に戻る'); n++) await q.clock.runFor(400); await q.tap('#calc .act'); ok(await q.isVisible('.plan'), 'スマホでは、お手本のあと一覧に戻れる');
+      await p.keyboard.press('Delete'); eq((await p.see()).list, [before.list[0], before.list[2], '8% 1,985'], 'Deleteキーで、選んだ行を消せる');
     },
 
     async アイコン() {
       // ホーム画面に置けるかどうかは、ブラウザ自身の判定を聞く。いつもの軽い試験用ブラウザは何でも合格にするので、本体（channel）で開く
-      const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'calc-icon-')), c = await chromium.launchPersistentContext(dir, { channel: 'chromium', viewport: { width: 390, height: 664 } }), p = await c.newPage();
-      await p.route(/fonts\.g/, r => r.abort()); await p.goto(PAGE + 'prototype.html'); const cdp = await c.newCDPSession(p);
+      const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'calc-icon-')), c = await chromium.launchPersistentContext(dir, { channel: 'chromium', viewport: { width: 390, height: 664 }, serviceWorkers: 'block' }), p = await c.newPage();
+      await p.route(/fonts\.g/, r => r.abort()); await p.goto(PAGE); const cdp = await c.newCDPSession(p);
       const m = await cdp.send('Page.getAppManifest'), { installabilityErrors: ng } = await cdp.send('Page.getInstallabilityErrors');
-      eq([m.errors, ng], [[], []], 'ホーム画面に置けると、ブラウザが判定する');
+      eq([m.errors, ng], [[], []], 'ホーム画面に置けると、ブラウザが判定する'); eq(new URL(JSON.parse(m.data).start_url, m.url).href, PAGE, 'ホーム画面から開くと、電卓が開く');
       const head = await p.evaluate(() => [...document.querySelectorAll('link[rel=icon][type="image/png"],link[rel=apple-touch-icon]')].map(l => [l.getAttribute('href'), l.getAttribute('sizes') || '180x180']));
       const list = [...head, ...JSON.parse(m.data).icons.map(i => [i.src, i.sizes])], png = f => fs.readFileSync(path.join(path.dirname(FILE), f));
       eq(list.map(([f]) => `${png(f).readUInt32BE(16)}x${png(f).readUInt32BE(20)}`), list.map(i => i[1]), `アイコン${list.length}個の大きさが、書いてあるとおり`);
       eq(png('icons/apple-touch-icon.png')[25], 2, 'iPhone用のアイコンに、すける所がない（あると黒く出る）');
-      const [shown, out] = await p.evaluate(async () => {
+      const out = await p.evaluate(async () => {
         const load = async s => { const i = new Image(); i.src = s; await i.decode(); return i; }, i = await load('icons/maskable-512.png'), g = Object.assign(document.createElement('canvas'), { width: 512, height: 512 }).getContext('2d'); g.drawImage(i, 0, 0);
         const d = g.getImageData(0, 0, 512, 512).data, like = (n, ...c) => c.every((v, k) => Math.abs(d[n + k] - v) < 9); let out = 0;
         for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { const n = (y * 512 + x) * 4; if (Math.hypot(x - 255.5, y - 255.5) > 205 && (y < 370 && like(n, 0x46, 0x32, 0x2f) || like(n, 0x3b, 0x7d, 0xdd) || like(n, 0xff, 0xb8, 0x3f))) out++; }
-        return [document.querySelector('.bar img').naturalWidth > 0, out];
+        return out;
       });
-      ok(shown, '一覧の題名の横に、アイコンが出る'); eq(out, 0, 'Androidで丸く切り抜かれても、耳とキーが欠けない');
+      eq(out, 0, 'Androidで丸く切り抜かれても、耳とキーが欠けない');
       await c.close(); fs.rmSync(dir, { recursive: true });
+    },
+
+    async 圏外() {
+      // アプリを置いたサーバーを本当に止めたり、おかしな返事をさせたりして、端末に置いた分だけで使えるかを見る
+      let mode = 'up', html = fs.readFileSync(FILE, 'utf8'), opened = 0, hang = false;
+      const send = (r, body, code = 200) => { r.writeHead(code, { 'content-type': TYPE['.html'] }); r.end(body); };
+      const s2 = http.createServer((q, r) => {
+        if (mode === 'down') return q.socket.destroy(); if (mode === 'stuck') return;   // stuck は、つながったまま返事が来ない
+        if (q.url === '/login') return send(r, '<h1>ログインしてください</h1>'); if (q.url !== '/') return serve(q, r);
+        if (mode === 'login') { r.writeHead(302, { location: '/login' }); return r.end(); } if (mode === 'broken') return send(r, '<h1>こわれています</h1>', 500);
+        setTimeout(() => send(r, html), mode === 'slow' ? 800 : 0);
+      }).listen(0, '127.0.0.1'); await new Promise(r => s2.once('listening', r));
+      const c = await b.newContext({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true }), p = await c.newPage(); p.setDefaultTimeout(8000); p.on('pageerror', e => errs.push(e.message)); p.on('framenavigated', f => { if (f === p.mainFrame()) opened++; });
+      await c.route(/fonts\.g/, r => {
+        if (hang) return; if (mode !== 'up' && mode !== 'slow') return r.abort(); if (process.env.FONTS) return font(r);
+        const u = r.request().url(), file = u.includes('gstatic'); return r.fulfill({ headers: { 'content-type': file ? 'font/woff2' : 'text/css', 'access-control-allow-origin': '*' }, body: file ? 'x' : `@font-face{font-family:test;src:url(https://fonts.gstatic.com/l/font?kit=${u.length})}` });
+      });
+      const box = () => p.evaluate(async () => (await (await caches.open('pug-dentaku')).keys()).map(r => r.url.includes('googleapis') ? 'css' : r.url.includes('gstatic') ? 'font' : 'app').sort()), now = () => p.evaluate(() => [document.querySelector('#calc .total').textContent, document.querySelector('#calc').dataset.skin]);
+      const until = async f => { for (let i = 0; i < 100; i++) { if (await f().catch(() => false)) return true; await p.waitForTimeout(80); } return false; }, title = t => until(async () => await p.title() === t);
+      await p.goto(`http://127.0.0.1:${s2.address().port}/`); ok(await until(async () => { const k = await box(); return k.includes('app') && k.filter(x => x === 'css').length === 6 && k.filter(x => x === 'font').length >= 6; }), 'いちど開くと、アプリと書体が端末に置かれる');
+      await p.tap('#calc .faces [data-id=yoru]'); for (const k of ['1', '9', '8', 'r8']) await p.tap(`#calc .pad [data-k="${k}"]`);
+      const mine = ['213円', 'yoru']; mode = 'down'; await p.reload(); eq(await now(), mine, '電波が切れても開ける。かごもデザインも残っている'); if (process.env.FONTS) ok(await p.evaluate(async () => { await document.fonts.ready; return [...document.fonts].some(f => f.family.includes('Zen Maru') && f.status === 'loaded'); }), '圏外でも、本来の書体で出る');
+      mode = 'stuck'; let t = Date.now(); await p.reload(); t = Date.now() - t; ok(t < 1500 && (await now())[0] === '213円', `電波が弱くて返事が来なくても、待たずに開く（${t}ミリ秒）`);
+      for (const [m, name] of [['login', '店のWi-Fiのログイン画面に飛ばされても'], ['broken', 'サーバーがこわれていても']]) { mode = m; await p.reload(); await p.waitForTimeout(500); mode = 'down'; await p.reload(); eq((await now())[0], '213円', name + '、電卓が開く'); }
+      const next = v => { html = html.replace(/<title>[^<]*/, '<title>' + v); }, again = () => p.evaluate(() => sessionStorage.removeItem('again'));
+      next('2つ目の版'); mode = 'up'; opened = 0; await p.reload(); ok(await title('2つ目の版'), '新しい版を置くと、開いたときに自動で入れ替わる'); await p.waitForTimeout(900); eq([opened, (await now())[0]], [2, '213円'], '読み直すのは1回だけ。かごも残る');
+      next('3つ目の版'); mode = 'slow'; await again(); await p.reload(); await p.tap('#calc .pad [data-k="7"]'); await p.waitForTimeout(1500); eq([await p.title(), await p.textContent('#calc .in')], ['2つ目の版', '7'], '使い始めていたら、途中で読み直さない'); await p.reload(); eq(await p.title(), '3つ目の版', '次に開いたときに、新しい版になる');
+      next('4つ目の版'); mode = 'up'; await p.waitForTimeout(900); await again(); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); ok(await title('4つ目の版'), '開いたままにしていても、画面に戻ったときに新しい版になる');
+      await p.evaluate(async () => { const k = await caches.open('pug-dentaku'); for (const r of await k.keys()) if (r.url.includes('googleapis')) await k.delete(r); }); hang = true; t = Date.now(); await p.reload(); t = Date.now() - t; ok(t < 4000 && (await now())[0] === '213円', `書体が届かなくても、白い画面のまま待たせない（${t}ミリ秒）`);
+      await c.close(); s2.close(); s2.closeAllConnections();
     },
 
     async 動きを減らす設定() {
       const p = await open({ reducedMotion: 'reduce' }); await p.row(1); await p.act('.eat'); eq([await p.locator('.fly').count(), (await p.see()).list.length], [0, 2], '動きを減らす設定では、金額が飛ばず、消えるだけ');
-      const q = await open(); await q.row(1); await q.act('.eat'); ok(await q.locator('.fly').count() === 1, '消した金額が、パグ丸の口へ飛ぶ'); await q.key('5'); eq((await q.see()).in, '5', '飛んでいるあいだも、次の数字を打てる'); await q.waitForTimeout(800); eq(await q.locator('.fly').count(), 0, '飛んだ飾りは残らない');
+      await p.act('.pet'); eq([await p.locator('.old').count(), await p.getAttribute('#calc', 'data-skin')], [0, 'ichigo'], '動きを減らす設定では、すぐに着替わる');
+      const q = await open(); await q.row(1); await q.act('.eat'); ok(await q.locator('.fly').count() === 1, '消した金額が、パグ丸の口へ飛ぶ'); await q.key('5'); eq((await q.see()).in, '1,985', '飛んでいるあいだも、次の数字を打てる'); await q.waitForTimeout(800); eq(await q.locator('.fly').count(), 0, '飛んだ飾りは残らない');
+      await q.act('.pet'); ok(await q.locator('.old').count() === 1, '着替えると、前の見た目が押した所へ吸いこまれる'); await q.waitForTimeout(700); eq(await q.locator('.old').count(), 0, '前の見た目は残らない');
     },
   };
 
@@ -309,42 +371,46 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
   const contrast = async (p, where) => {
     const list = await p.evaluate(() => {
       const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), r = [];
-      while (w.nextNode()) { const e = w.currentNode.parentElement, t = w.currentNode.data.trim(); if (!t || !e.offsetParent || e.closest('script,style,:disabled,.sr,.mini,svg')) continue;
+      while (w.nextNode()) { const e = w.currentNode.parentElement, t = w.currentNode.data.trim(); if (!t || !e.offsetParent || e.closest('script,style,:disabled,.sr,svg')) continue;
         const g = document.createRange(); g.selectNodeContents(w.currentNode); const c = getComputedStyle(e), px = parseFloat(c.fontSize);
         const clip = [...function* () { for (let x = e; x; x = x.parentElement) if (getComputedStyle(x).overflowY !== 'visible') yield x.getBoundingClientRect(); }()];
-        for (const b of g.getClientRects()) { const top = Math.max(b.top, 0, ...clip.map(k => k.top)), bottom = Math.min(b.bottom, innerHeight, ...clip.map(k => k.bottom)); if (b.width > 2 && bottom - top > 6 && b.left >= 0 && b.right <= innerWidth + 1 && [.1, .5, .9].every(f => [.15, .85].every(g => { const h = document.elementFromPoint(b.left + b.width * f, top + (bottom - top) * g); return !h || h.contains(e) || e.contains(h) || c.pointerEvents === 'none'; }))) r.push({ t: t.slice(0, 12), c: c.color, big: px >= 24 || px >= 18.66 && c.fontWeight >= 700, x: b.left, y: top + (bottom - top) * .15, w: b.width, h: (bottom - top) * .7 }); } }
+        for (const b of g.getClientRects()) { const top = Math.max(b.top, 0, ...clip.map(k => k.top)), bottom = Math.min(b.bottom, innerHeight, ...clip.map(k => k.bottom)); if (b.width > 2 && bottom - top > 6 && b.left >= 0 && b.right <= innerWidth + 1 && [.1, .5, .9].every(f => [.15, .85].every(g => { const h = document.elementFromPoint(b.left + b.width * f, top + (bottom - top) * g); return !h || h.contains(e) || e.contains(h) || c.pointerEvents === 'none'; }))) r.push({ t: t.slice(0, 12), c: c.color, sky: !!e.closest(':is([data-skin=dot],[data-skin=yoru]) .band') && !e.closest('.over'), big: px >= 24 || px >= 18.66 && c.fontWeight >= 700, x: b.left, y: top + (bottom - top) * .15, w: b.width, h: (bottom - top) * .7 }); } }
       return r; });
     const css = await p.addStyleTag({ content: '*{color:transparent!important;-webkit-text-stroke-color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important;transition:none!important;animation:none!important}.fly{display:none}' });
     const shot = (await p.screenshot()).toString('base64'); await css.evaluate(e => e.remove());
     return ruler.evaluate(async ([shot, list, where]) => {
       const im = new Image(); im.src = 'data:image/png;base64,' + shot; await im.decode(); const k = document.createElement('canvas'); k.width = im.width; k.height = im.height; const g = k.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
       const lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, L = c => .2126 * lin(c[0]) + .7152 * lin(c[1]) + .0722 * lin(c[2]), low = [];
-      for (const { t, c, big, x, y, w, h } of list) {
+      for (const { t, c, big, sky, x, y, w, h } of list) {
         const a = L(c.match(/[\d.]+/g).map(Number)), d = g.getImageData(Math.floor(x), Math.floor(y), Math.max(1, Math.ceil(w)), Math.max(1, Math.ceil(h))).data, all = [];
         for (let i = 0; i < d.length; i += 4) { const z = L([d[i], d[i + 1], d[i + 2]]); all.push((Math.max(a, z) + .05) / (Math.min(a, z) + .05)); }
         all.sort((p, q) => p - q); const worst = all[Math.floor(all.length * .06)];   // 絵のふちなど、面積6%までのすみは許す
         if (worst < (big ? 3 : 4.5)) low.push(`${where} ${t} ${worst.toFixed(2)}`);
+        if (sky) {   // 夜空の2つは、字のすぐそばに星を置かない（小数点や中黒に見える）。空は横一列が同じ色なので、ちがう点があれば星
+          const W = Math.ceil(w) + 8, e = g.getImageData(Math.max(0, Math.floor(x) - 4), Math.floor(y), W, Math.max(1, Math.ceil(h))).data;
+          for (let i = 0; i < e.length; i += 4) { const o = i - i % (W * 4); if (Math.abs(e[i] - e[o]) + Math.abs(e[i + 1] - e[o + 1]) + Math.abs(e[i + 2] - e[o + 2]) > 60) { low.push(`${where}「${t}」のそばに星`); break; } }
+        }
       }
       return { n: list.length, low }; }, [shot, list, where]);
   };
   for (const id of SKINS) parts['読みやすさ ' + id] = async () => {
-    let n = 0; const low = new Set(), p = await open({}, { skin: id, view: 'calc' }), scan = async (w, page = p) => { const r = await contrast(page, w); n += r.n; r.low.forEach(x => low.add(x)); };
+    let n = 0; const low = new Set(), p = await open({}, { skin: id }), scan = async (w, page = p) => { const r = await contrast(page, w); n += r.n; r.low.forEach(x => low.add(x)); };
     await scan('入力中'); await p.key('割引'); await scan('割引'); await p.key('dno'); await p.row(1); await p.row(3); await scan('選び中'); await p.act('.eat'); await p.waitForTimeout(700); await scan('消したあと'); await p.key('r8'); await p.waitForTimeout(700); await scan('足したあと');
-    await p.keys('1 00'); await p.act('.budget span'); await p.waitForTimeout(100); await scan('予算オーバー'); await p.act('[data-sheet=detail]'); await scan('内訳'); await p.act('[data-sheet=prefs]'); await scan('設定'); await p.act('.prefs .done'); await p.act('.clear'); await p.waitForTimeout(700); await scan('空');
-    const s = await open({ viewport: { width: 375, height: 553 } }, { skin: id, view: 'calc' }); await scan('小さい画面', s); await s.keys('1 00'); await s.act('.budget span'); await scan('小さい画面オーバー', s);
-    eq([...low], [], `${id}: 文字${n}か所が、実際の背景の上で読みやすい`);
+    await p.keys('1 00'); await p.act('.budget span'); await p.waitForTimeout(100); await scan('予算オーバー'); await p.act('[data-sheet=detail]'); await scan('内訳'); await p.act('[data-sheet=prefs]'); await scan('設定'); await p.act('[data-sheet=wear]'); await scan('きせかえ'); await p.act('.clear'); await p.waitForTimeout(700); await scan('空');
+    const s = await open({ viewport: { width: 375, height: 553 } }, { skin: id }); await scan('小さい画面', s); await s.keys('1 00'); await s.act('.budget span'); await scan('小さい画面オーバー', s); await s.act('[data-sheet=wear]'); await scan('小さい画面のきせかえ', s);
+    eq([...low], [], `${id}: 文字${n}か所が、実際の背景の上で読みやすい${id === 'dot' || id === 'yoru' ? '。字のそばに星もない' : ''}`);
   };
-  parts['読みやすさ 一覧'] = async () => { const p = await open({ viewport: { width: 390, height: 1900 } }, null), w = await open({ viewport: { width: 1440, height: 1100 }, hasTouch: false, isMobile: false }, null), a = await contrast(p, 'スマホ'), c = await contrast(w, 'パソコン'); eq([...a.low, ...c.low], [], `一覧: 文字${a.n + c.n}か所が読みやすい`); };
 
   // どのデザインでも、キーは同じ場所・同じ大きさ。文字ははみ出さず、パグ丸は合計の数字に重ならない
   const spots = {};
-  for (const [w, h] of [[320, 500], [360, 600], [375, 553], [390, 664], [412, 780], [430, 860]]) parts[`大きさ ${w}×${h}`] = async () => {
+  for (const [w, h] of [[320, 500], [360, 600], [375, 553], [390, 664], [412, 780], [430, 860], [844, 390], [768, 1024], [1280, 860]]) parts[`大きさ ${w}×${h}`] = async () => {
     const res = await Promise.all(SKINS.map(async id => {
-      const p = await open({ viewport: { width: w, height: h } }, { skin: id, view: 'calc' }), ng = [];
+      const p = await open({ viewport: { width: w, height: h } }, { skin: id }), ng = [];
       const look = (name, digits) => p.evaluate(([name, digits, h]) => {
         const q = s => document.querySelector('#calc ' + s), box = e => e.getBoundingClientRect(), text = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }, r = [];
         if (document.documentElement.scrollWidth > innerWidth) r.push('横にはみ出す'); if (box(q('.pad')).bottom > innerHeight + 1 && q('.pad').offsetParent) r.push('下にはみ出す');
-        for (const e of document.querySelectorAll('#calc :is(.pad button,.tools button,.sum p,.total,.in,.note,.act,.eat,.quit,.picked p,.list button>*,.sheet *)')) { if (!e.offsetParent || !e.textContent.trim() || e.closest('.sheet') && e.children.length) continue; const a = text(e), z = box(e), pad = e.closest('.rates') ? 3 : -1; if (a.left < z.left + pad - 0.5 || a.right > z.right - pad + 0.5 || a.right > innerWidth + 1 || a.left < -1) r.push('字がはみ出す ' + (e.dataset.k || e.className || e.textContent.slice(0, 8))); }
+        for (const e of document.querySelectorAll('#calc :is(.pad button,.tools button,.sum p,.total,.in,.note,.act,.eat,.quit,.picked p,.wear p,.wear .done,.list button>*,.sheet *)')) { if (!e.offsetParent || !e.textContent.trim() || e.closest('.sheet') && e.children.length || box(e).width < 5) continue; const a = text(e), z = box(e), pad = e.closest('.rates') ? 3 : -1; if (a.left < z.left + pad - 0.5 || a.right > z.right - pad + 0.5 || a.right > innerWidth + 1 || a.left < -1) r.push('字がはみ出す ' + (e.dataset.k || e.className || e.textContent.slice(0, 8))); }
+        for (const e of document.querySelectorAll('#calc :is(.faces button,.wear .done,.tools button)')) { const z = box(e); if (e.offsetParent && (z.width < 32 || z.height < 40 || e.closest('.faces') && z.width < (innerWidth < 350 ? 40 : 44) || z.left < 0 || z.right > innerWidth + .5)) r.push(`ボタンが小さい・切れている ${e.className || e.dataset.id || e.textContent} ${z.width.toFixed(0)}×${z.height.toFixed(0)}`); }
         const T = text(q('.total')), hit = (a, b, m = 0) => a.left < b.right - m && a.right > b.left + m && a.top < b.bottom - m && a.bottom > b.top + m;
         const pugs = [...document.querySelectorAll('#calc .scene svg:is(.eye,.hug,.walk,.px,.moon)')].map(box), d = { left: T.left, right: T.right, top: T.top + T.height * .16, bottom: T.bottom - T.height * .16 };
         if (pugs.some(x => hit(x, d, digits > 5 ? 9 : 6))) r.push('パグ丸が合計に重なる');
@@ -352,7 +418,7 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
         if (h <= 640 && ['.budget span', '.budget b'].some(s => box(q(s)).width && (box(q(s)).left < text(q('.clear')).right || box(q(s)).right > text(q('[data-sheet=detail]')).left))) r.push('予算が左右のボタンと重なる');
         return r.map(x => `${name}: ${x}`); }, [name, digits, h]);
       ng.push(...await look('最初', 4)); await p.row(1); ng.push(...await look('選び中', 4)); await p.act('.quit'); await p.key('割引'); ng.push(...await look('割引', 4)); await p.key('dno');
-      await p.act('[data-sheet=prefs]'); ng.push(...await look('設定', 4)); await p.act('[data-sheet=detail]'); ng.push(...await look('内訳', 4)); await p.act('.detail .done');
+      await p.act('[data-sheet=prefs]'); ng.push(...await look('設定', 4)); await p.act('[data-sheet=detail]'); ng.push(...await look('内訳', 4)); await p.act('[data-sheet=wear]'); ng.push(...await look('きせかえ', 4)); await p.act('.wear .done');
       await p.fresh(); await p.keys('1 2 8 0 × 1 2 − 1 9 8 0 0 割引 d10 割引 d5'); ng.push(...await look('長い式', 1)); await p.fresh();
       await p.keys('1 9 8 0 r8 2 5 00'); await p.act('.budget span'); await p.waitForTimeout(550); ng.push(...await look('予算の途中', 4)); await p.keys('1 2 8 0 0 r10'); await p.waitForTimeout(700); ng.push(...await look('5けた・予算オーバー', 5));
       await p.keys('9 8 0 0 0 0 r8 1 2 3 4 5 6 7'); ng.push(...await look('7けた', 7)); if (out) await p.screenshot({ path: path.join(out, `size-${w}-${id}.png`) });
@@ -360,14 +426,12 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
       await p.context().close(); return { id, ng, at, size };
     }));
     for (const { id, ng, size: s } of res) ok(!ng.length && s.num + (id === 'dot' ? 6 : 0) >= (h < 540 ? 50 : 55) && s.list >= (h < 540 ? 36 : 80), `${w}×${h} ${id} 数字${s.w.toFixed(0)}×${s.num.toFixed(0)} 税率${s.tax.toFixed(0)}×${s.num.toFixed(0)} 補助${s.sub.toFixed(0)} 明細${s.list}px ${[...new Set(ng)].join(' / ')}`);
-    // ドット絵はふちの3pxをキーの外に描くので、中心の場所で比べる
-    const mid = a => Object.fromEntries(Object.entries(a).map(([k, [x, y, w, h]]) => [k, [x + w / 2, y + h / 2]])), one = mid(res[0].at);
-    ok(res.every(r => { const m = mid(r.at); return Object.keys(one).every(k => Math.abs(m[k][0] - one[k][0]) <= 1 && Math.abs(m[k][1] - one[k][1]) <= 1); }), `${w}×${h} 5つのデザインで、${Object.keys(one).length}個のキーが同じ場所にある`);
+    ok(res.every(r => same(r.at, res[0].at)), `${w}×${h} 5つのデザインで、${Object.keys(res[0].at).length}個のキーが同じ場所にある`);
   };
 
   // 重い絵の画面が多いので、4つずつ同時に進める
-  const queue = Object.entries(parts), t0 = Date.now();
-  await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) { const [name, f] = queue.shift(); try { await f(); } catch (e) { ok(false, `${name} が途中で止まった: ${String(e).split('\n').slice(0, 3).join(' ')}`); } } }));
+  const only = process.env.ONLY, queue = Object.entries(parts).filter(([name]) => !only || new RegExp(only).test(name)), t0 = Date.now();
+  await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) { const [name, f] = queue.shift(); const t = Date.now(); try { await f(); } catch (e) { ok(false, `${name} が途中で止まった: ${String(e).split('\n').slice(0, 3).join(' ')}`); } if (process.env.TIME) console.log(`    ${name} ${((Date.now() - t) / 1000).toFixed(1)}秒`); } }));
   if (process.env.FONTS) ok(got.size > 6, `書体のファイル${got.size}個を読みこんで調べた`);
   ok(!errs.length, 'JSエラーも確認画面もなし ' + errs.join());
   await b.close(); srv.close(); console.log(`${bad ? `NG ${bad}件` : 'すべてOK'}（${n}項目、${Math.round((Date.now() - t0) / 1000)}秒）`); process.exit(bad ? 1 : 0);

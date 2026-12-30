@@ -1,30 +1,37 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-page="maru">
 <head>
 <meta charset="utf-8">
-<title>買い物電卓の試作</title>
-<meta name="claude:search" content="スマホで使う買い物電卓の試作。パグのキャラクター「パグ丸」が出る、かわいいデザイン5案（まるごとパグ、いちごミルク、おさんぽ日和、ドット絵、おやすみ）を並べ、押すとそのまま電卓として使える。税率10%・8%・1%と税込の値札を混ぜて足せる。明細の行をあとから選んで、消す・個数や税率や割引を直す・元に戻すことができる。予算、レシートの内訳、左手用もある。">
+<title>パグの買い物電卓</title>
+<meta name="claude:search" content="パグのキャラクター「パグ丸」が出る、スマホ用のかわいい買い物電卓。値札の金額を打って10%・8%・1%のキーを押すと、税込の合計に足される。5つのデザイン（まるごとパグ、いちごミルク、おさんぽ日和、ドット絵、おやすみ）を「きせかえ」でいつでも切り替えられ、かごの中身はそのまま残る。明細の行はあとから選んで、消す・個数や税率や割引を直す・元に戻すことができる。予算、レシートの内訳、左手用、使い方のお手本もある。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#ecc48f">
 <!-- アイコンは icons/make.js で作る。ホーム画面での名前は「パグ電卓」 -->
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" sizes="any"><link rel="icon" href="icons/favicon-48.png" type="image/png" sizes="48x48">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-title" content="パグ電卓">
 <link rel="manifest" href="manifest.json">
+<script>
+// 選んであるデザインで、最初から描く（あとから替えると、開くたびに一瞬ほかのデザインが見える）
+try { const { skin } = JSON.parse(localStorage.getItem('kaimono-dentaku-look')); if (/^(ichigo|sanpo|dot|yoru)$/.test(skin)) document.documentElement.dataset.page = skin; } catch { /* はじめて、または保存できない環境 */ }
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&amp;display=swap&amp;text=!%22%23%24%25%26'()*%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D~%C3%97%C3%B7%E2%80%B9%E2%88%92%E2%8C%AB%E2%98%85%E3%80%81%E3%80%82%E3%80%8C%E3%80%8D%E3%81%82%E3%81%84%E3%81%86%E3%81%88%E3%81%8A%E3%81%8B%E3%81%8C%E3%81%8D%E3%81%8E%E3%81%8F%E3%81%91%E3%81%92%E3%81%93%E3%81%94%E3%81%95%E3%81%97%E3%81%98%E3%81%99%E3%81%9A%E3%81%9B%E3%81%9C%E3%81%9D%E3%81%9F%E3%81%A0%E3%81%A1%E3%81%A3%E3%81%A4%E3%81%A5%E3%81%A6%E3%81%A7%E3%81%A8%E3%81%A9%E3%81%AA%E3%81%AB%E3%81%AE%E3%81%AF%E3%81%B0%E3%81%B1%E3%81%B3%E3%81%B5%E3%81%B6%E3%81%B8%E3%81%B9%E3%81%BB%E3%81%BD%E3%81%BE%E3%81%BF%E3%82%81%E3%82%82%E3%82%84%E3%82%89%E3%82%8A%E3%82%8B%E3%82%8C%E3%82%8F%E3%82%92%E3%82%93%E3%82%A4%E3%82%A7%E3%82%AA%E3%82%AD%E3%82%AF%E3%82%B0%E3%82%B2%E3%82%B6%E3%82%B7%E3%82%B8%E3%83%81%E3%83%83%E3%83%87%E3%83%88%E3%83%89%E3%83%8F%E3%83%90%E3%83%91%E3%83%94%E3%83%9D%E3%83%9F%E3%83%A0%E3%83%AB%E3%83%AC%E3%83%B3%E3%83%BB%E3%83%BC%E4%B8%80%E4%B8%8A%E4%B8%A6%E4%B8%AD%E4%B8%B8%E4%BA%86%E4%BA%88%E4%BA%94%E4%BB%8A%E4%BB%98%E4%BB%A5%E4%BD%BF%E5%80%8B%E5%80%A4%E5%85%83%E5%85%88%E5%85%A5%E5%86%85%E5%86%86%E5%87%A6%E5%87%BA%E5%88%86%E5%88%87%E5%89%8D%E5%89%B2%E5%8A%9B%E5%8B%95%E5%8C%BA%E5%8D%8A%E5%8D%93%E5%8F%A3%E5%8F%B3%E5%90%88%E5%90%8C%E5%92%8C%E5%93%81%E5%95%86%E5%9B%9B%E5%9B%9E%E5%A0%B4%E5%A4%89%E5%A4%96%E5%A4%9A%E5%A4%9C%E5%A7%8B%E5%AD%90%E5%AD%97%E5%AE%9A%E5%AF%BE%E5%B0%8F%E5%B1%8B%E5%B7%A6%E5%B8%BD%E5%B9%B4%E5%BA%97%E5%BA%A6%E5%BC%8F%E5%BC%95%E6%88%BB%E6%89%80%E6%89%8B%E6%89%93%E6%89%B1%E6%8A%9C%E6%8A%BC%E6%8C%81%E6%8D%A8%E6%95%B0%E6%96%B0%E6%96%B9%E6%97%A5%E6%98%8E%E6%9C%88%E6%9C%AA%E6%9C%AC%E6%9C%AD%E6%9F%84%E6%A1%81%E6%AC%A1%E6%AD%A9%E6%AE%8B%E6%B1%BA%E6%B6%88%E6%B7%B7%E6%BA%80%E7%82%B9%E7%89%A9%E7%8A%AC%E7%8E%87%E7%90%86%E7%94%98%E7%94%A8%E7%99%BB%E7%9B%B4%E7%9C%A0%E7%A4%BA%E7%A7%BB%E7%A8%8E%E7%A9%BA%E7%AB%AF%E7%AE%97%E7%B4%B0%E7%B5%82%E7%B5%B5%E8%81%9E%E8%87%AA%E8%89%B2%E8%A1%8C%E8%A1%A8%E8%A6%8B%E8%A6%A7%E8%A8%88%E8%A8%AD%E8%A8%B3%E8%A9%A6%E8%B1%A1%E8%B2%B7%E8%B6%B3%E8%BC%AA%E8%BE%BC%E8%BF%91%E9%81%93%E9%81%95%E9%81%B8%E9%85%92%E9%87%91%E9%88%B4%E9%95%B7%E9%96%89%E9%96%93%E9%99%8D%E9%9B%BB%E9%A1%8D%E9%A1%94%E9%A3%9F%E9%A6%96%EF%BC%88%EF%BC%89%EF%BC%8B%EF%BC%9D%EF%BC%9F">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&amp;display=swap&amp;text=%25()%2B%2C.0123456789%C3%97%C3%B7%E2%88%92%E3%80%81%E3%81%82%E3%81%84%E3%81%8A%E3%81%8B%E3%81%94%E3%81%95%E3%81%99%E3%81%9B%E3%81%9F%E3%81%A1%E3%81%A3%E3%81%A7%E3%81%A8%E3%81%A9%E3%81%AB%E3%81%AE%E3%81%AF%E3%81%BB%E3%81%BD%E3%81%BE%E3%81%BF%E3%82%84%E3%82%89%E3%82%8B%E3%82%93%E3%82%AF%E3%82%B0%E3%83%83%E3%83%88%E3%83%89%E3%83%91%E3%83%9F%E3%83%AB%E4%B8%B8%E4%BD%BF%E5%86%86%E5%89%B2%E5%8D%8A%E5%8D%93%E5%92%8C%E5%AD%97%E5%BC%95%E6%89%93%E6%95%B0%E6%96%B9%E6%97%A5%E6%B6%88%E7%89%A9%E7%A8%8E%E7%B5%B5%E8%B2%B7%E8%BE%BC%E9%81%B8%E9%9B%BB%E9%A1%8D%EF%BC%8B%EF%BC%9D%EF%BC%9F">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cherry+Bomb+One&amp;display=swap&amp;text=0123456789%2C.%25%C3%97%C3%B7%E2%88%92%2B%EF%BC%8B%3D%EF%BC%9D()">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@900&amp;display=swap&amp;text=%25()%2B%2C.0123456789%C3%97%C3%B7%E2%88%92%E5%86%86%E5%89%B2%E5%8D%8A%E5%BC%95%E7%A8%8E%E8%BE%BC%E9%A1%8D%EF%BC%8B%EF%BC%9D">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;display=swap&amp;text=0123456789%2C.%25%C3%97%C3%B7%E2%88%92-%2B()">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&amp;display=swap&amp;text=!%22%23%24%25%26'()*%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D~%C3%97%C3%B7%E2%80%B9%E2%88%92%E2%8C%AB%E3%80%81%E3%80%82%E3%80%8C%E3%80%8D%E3%81%82%E3%81%84%E3%81%86%E3%81%88%E3%81%8A%E3%81%8B%E3%81%8C%E3%81%8D%E3%81%8E%E3%81%8F%E3%81%91%E3%81%92%E3%81%93%E3%81%94%E3%81%95%E3%81%97%E3%81%98%E3%81%99%E3%81%9A%E3%81%9B%E3%81%9C%E3%81%9D%E3%81%9F%E3%81%A0%E3%81%A1%E3%81%A3%E3%81%A4%E3%81%A6%E3%81%A7%E3%81%A8%E3%81%A9%E3%81%AA%E3%81%AB%E3%81%AE%E3%81%AF%E3%81%B0%E3%81%B3%E3%81%B5%E3%81%B8%E3%81%B9%E3%81%BB%E3%81%BE%E3%82%81%E3%82%82%E3%82%84%E3%82%89%E3%82%8A%E3%82%8B%E3%82%8C%E3%82%8F%E3%82%92%E3%82%93%E3%82%A4%E3%82%AA%E3%82%AD%E3%82%AF%E3%82%B0%E3%82%B6%E3%82%B7%E3%82%B8%E3%83%87%E3%83%88%E3%83%90%E3%83%91%E3%83%9D%E3%83%AB%E3%83%AC%E3%83%B3%E3%83%BB%E3%83%BC%E4%B8%80%E4%B8%8A%E4%B8%A6%E4%B8%AD%E4%BA%86%E4%BA%88%E4%BA%94%E4%BB%8A%E4%BB%98%E4%BB%A5%E5%80%8B%E5%80%A4%E5%85%83%E5%85%88%E5%85%A5%E5%86%85%E5%86%86%E5%87%A6%E5%88%86%E5%88%87%E5%89%8D%E5%89%B2%E5%8A%9B%E5%8B%95%E5%8C%BA%E5%8D%8A%E5%8D%93%E5%8F%B3%E5%90%88%E5%90%8C%E5%93%81%E5%95%86%E5%9B%9B%E5%9B%9E%E5%A0%B4%E5%A4%89%E5%A4%96%E5%A4%9A%E5%A7%8B%E5%AE%9A%E5%AF%BE%E5%B7%A6%E5%B9%B4%E5%BA%97%E5%BA%A6%E5%BC%8F%E5%BC%95%E6%88%BB%E6%89%80%E6%89%8B%E6%89%93%E6%89%B1%E6%8A%9C%E6%8A%BC%E6%8C%81%E6%8D%A8%E6%95%B0%E6%96%B0%E6%97%A5%E6%98%8E%E6%9C%88%E6%9C%AA%E6%9C%AC%E6%9C%AD%E6%A1%81%E6%B1%BA%E6%B6%88%E6%B7%B7%E6%BA%80%E7%82%B9%E7%89%A9%E7%8E%87%E7%90%86%E7%94%A8%E7%9B%B4%E7%A4%BA%E7%A7%BB%E7%A8%8E%E7%A9%BA%E7%AB%AF%E7%AE%97%E7%B4%B0%E7%B5%82%E8%81%9E%E8%87%AA%E8%A1%8C%E8%A1%A8%E8%A6%8B%E8%A6%A7%E8%A8%88%E8%A8%AD%E8%A8%B3%E8%A9%A6%E8%B1%A1%E8%B2%B7%E8%B6%B3%E8%BE%BC%E9%81%95%E9%81%B8%E9%85%92%E9%87%91%E9%95%B7%E9%96%89%E9%96%93%E9%99%8D%E9%9B%BB%E9%A1%8D%E9%A3%9F%EF%BC%8B%EF%BC%9D">
+<!-- 書体は、使う字だけを読みこむ。文章を足したら node calc/tools/fonts.js で作り直す -->
+<!--fonts-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&amp;display=swap&amp;text=!%22%23%24%25%26'()*%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D~%C3%97%C3%B7%E2%88%92%E2%8C%AB%E3%80%81%E3%80%82%E3%80%8C%E3%80%8D%E3%81%82%E3%81%84%E3%81%86%E3%81%88%E3%81%8A%E3%81%8B%E3%81%8C%E3%81%8D%E3%81%8E%E3%81%8F%E3%81%91%E3%81%92%E3%81%93%E3%81%94%E3%81%95%E3%81%97%E3%81%98%E3%81%99%E3%81%9A%E3%81%9B%E3%81%9C%E3%81%9D%E3%81%9F%E3%81%A0%E3%81%A1%E3%81%A3%E3%81%A4%E3%81%A6%E3%81%A7%E3%81%A8%E3%81%A9%E3%81%AA%E3%81%AB%E3%81%AE%E3%81%AF%E3%81%B0%E3%81%B3%E3%81%B5%E3%81%B8%E3%81%B9%E3%81%BB%E3%81%BD%E3%81%BE%E3%81%BF%E3%82%81%E3%82%82%E3%82%84%E3%82%89%E3%82%8A%E3%82%8B%E3%82%8C%E3%82%8F%E3%82%92%E3%82%93%E3%82%A4%E3%82%AA%E3%82%AD%E3%82%AF%E3%82%B0%E3%82%B6%E3%82%B7%E3%82%B8%E3%83%83%E3%83%87%E3%83%88%E3%83%89%E3%83%90%E3%83%91%E3%83%9D%E3%83%9F%E3%83%AB%E3%83%AC%E3%83%B3%E3%83%BB%E3%83%BC%E4%B8%80%E4%B8%8A%E4%B8%AD%E4%B8%B8%E4%BA%86%E4%BA%88%E4%BA%94%E4%BD%BF%E5%80%8B%E5%80%A4%E5%85%83%E5%85%88%E5%85%A5%E5%86%85%E5%86%86%E5%87%A6%E5%88%86%E5%88%87%E5%89%8D%E5%89%B2%E5%8A%9B%E5%8B%95%E5%8C%BA%E5%8D%8A%E5%8D%93%E5%8F%B3%E5%90%88%E5%90%8C%E5%92%8C%E5%93%81%E5%95%86%E5%9B%9B%E5%9B%9E%E5%A0%B4%E5%A4%89%E5%A4%96%E5%A4%9A%E5%AE%9A%E5%AF%BE%E5%B7%A6%E5%B9%B4%E5%BA%97%E5%BA%A6%E5%BC%8F%E5%BC%95%E6%88%BB%E6%89%80%E6%89%8B%E6%89%93%E6%89%B1%E6%8A%9C%E6%8A%BC%E6%8C%81%E6%8D%A8%E6%95%B0%E6%96%B0%E6%96%B9%E6%97%A5%E6%98%8E%E6%9B%BF%E6%9C%88%E6%9C%AA%E6%9C%AC%E6%9C%AD%E6%A1%81%E6%B1%BA%E6%B6%88%E6%B7%B7%E6%BA%80%E7%82%B9%E7%89%A9%E7%8E%87%E7%90%86%E7%94%A8%E7%9B%B4%E7%9D%80%E7%A4%BA%E7%A7%BB%E7%A8%8E%E7%A9%BA%E7%AB%AF%E7%AE%97%E7%B4%B0%E7%B5%82%E7%B5%B5%E8%81%9E%E8%87%AA%E8%A1%8C%E8%A1%A8%E8%A8%88%E8%A8%AD%E8%A8%B3%E8%B1%A1%E8%B2%B7%E8%B6%B3%E8%BA%AB%E8%BE%BC%E9%81%95%E9%81%B8%E9%85%92%E9%87%91%E9%95%B7%E9%96%89%E9%96%93%E9%9B%BB%E9%A1%8D%E9%A3%9F%EF%BC%8B%EF%BC%9D%EF%BC%9F">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&amp;display=swap&amp;text=%25()%2B%2C.0123456789%3D%C3%97%C3%B7%E2%88%92%E3%81%94%E3%81%A8%E3%81%BE%E3%82%8B%E3%82%B0%E3%83%91%E5%86%86%E5%89%B2%E5%8D%8A%E5%BC%95%E7%A8%8E%E8%BE%BC%E9%A1%8D%EF%BC%8B%EF%BC%9D">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cherry+Bomb+One&amp;display=swap&amp;text=%25()%2B%2C.0123456789%3D%C3%97%C3%B7%E2%88%92%E3%81%84%E3%81%94%E3%81%A1%E3%82%AF%E3%83%9F%E3%83%AB%EF%BC%8B%EF%BC%9D">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@900&amp;display=swap&amp;text=%25()%2B%2C.0123456789%3D%C3%97%C3%B7%E2%88%92%E3%81%8A%E3%81%99%E3%81%BF%E3%82%84%E5%86%86%E5%89%B2%E5%8D%8A%E5%BC%95%E7%A8%8E%E8%BE%BC%E9%A1%8D%EF%BC%8B%EF%BC%9D">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&amp;display=swap&amp;text=%25()%2B%2C.0123456789%3D%C3%97%C3%B7%E2%88%92%EF%BC%8B%EF%BC%9D">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&amp;display=swap&amp;text=!%22%23%24%25%26'()*%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D~%C3%97%C3%B7%E2%88%92%E2%8C%AB%E3%80%81%E3%80%82%E3%80%8C%E3%80%8D%E3%81%82%E3%81%84%E3%81%86%E3%81%88%E3%81%8A%E3%81%8B%E3%81%8C%E3%81%8D%E3%81%8E%E3%81%8F%E3%81%91%E3%81%92%E3%81%93%E3%81%94%E3%81%95%E3%81%97%E3%81%98%E3%81%99%E3%81%9A%E3%81%9B%E3%81%9C%E3%81%9D%E3%81%9F%E3%81%A0%E3%81%A1%E3%81%A3%E3%81%A4%E3%81%A6%E3%81%A7%E3%81%A8%E3%81%A9%E3%81%AA%E3%81%AB%E3%81%AE%E3%81%AF%E3%81%B0%E3%81%B3%E3%81%B5%E3%81%B8%E3%81%B9%E3%81%BB%E3%81%BD%E3%81%BE%E3%81%BF%E3%82%81%E3%82%82%E3%82%84%E3%82%89%E3%82%8A%E3%82%8B%E3%82%8C%E3%82%8F%E3%82%92%E3%82%93%E3%82%A4%E3%82%AA%E3%82%AD%E3%82%AF%E3%82%B0%E3%82%B6%E3%82%B7%E3%82%B8%E3%83%83%E3%83%87%E3%83%88%E3%83%89%E3%83%90%E3%83%91%E3%83%9D%E3%83%9F%E3%83%AB%E3%83%AC%E3%83%B3%E3%83%BB%E3%83%BC%E4%B8%80%E4%B8%8A%E4%B8%AD%E4%B8%B8%E4%BA%86%E4%BA%88%E4%BA%94%E4%BD%BF%E5%80%8B%E5%80%A4%E5%85%83%E5%85%88%E5%85%A5%E5%86%85%E5%86%86%E5%87%A6%E5%88%86%E5%88%87%E5%89%8D%E5%89%B2%E5%8A%9B%E5%8B%95%E5%8C%BA%E5%8D%8A%E5%8D%93%E5%8F%B3%E5%90%88%E5%90%8C%E5%92%8C%E5%93%81%E5%95%86%E5%9B%9B%E5%9B%9E%E5%A0%B4%E5%A4%89%E5%A4%96%E5%A4%9A%E5%AE%9A%E5%AF%BE%E5%B7%A6%E5%B9%B4%E5%BA%97%E5%BA%A6%E5%BC%8F%E5%BC%95%E6%88%BB%E6%89%80%E6%89%8B%E6%89%93%E6%89%B1%E6%8A%9C%E6%8A%BC%E6%8C%81%E6%8D%A8%E6%95%B0%E6%96%B0%E6%96%B9%E6%97%A5%E6%98%8E%E6%9B%BF%E6%9C%88%E6%9C%AA%E6%9C%AC%E6%9C%AD%E6%A1%81%E6%B1%BA%E6%B6%88%E6%B7%B7%E6%BA%80%E7%82%B9%E7%89%A9%E7%8E%87%E7%90%86%E7%94%A8%E7%9B%B4%E7%9D%80%E7%A4%BA%E7%A7%BB%E7%A8%8E%E7%A9%BA%E7%AB%AF%E7%AE%97%E7%B4%B0%E7%B5%82%E7%B5%B5%E8%81%9E%E8%87%AA%E8%A1%8C%E8%A1%A8%E8%A8%88%E8%A8%AD%E8%A8%B3%E8%B1%A1%E8%B2%B7%E8%B6%B3%E8%BA%AB%E8%BE%BC%E9%81%95%E9%81%B8%E9%85%92%E9%87%91%E9%95%B7%E9%96%89%E9%96%93%E9%9B%BB%E9%A1%8D%E9%A3%9F%EF%BC%8B%EF%BC%9D%EF%BC%9F">
+<!--/fonts-->
 <style>
-:root{color-scheme:light;--ink:#3a2724;--dim:#765c51;
+:root{color-scheme:light;
  --txt:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN",ui-rounded,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
  --pop:"Mochiy Pop One",var(--txt)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;height:100dvh}
-body{background:#fff;color:var(--ink);font:500 16px/1.7 var(--txt);-webkit-text-size-adjust:100%;line-break:strict}
+body{background:var(--pad);color:var(--fg);font:500 16px/1.7 var(--txt);-webkit-text-size-adjust:100%;line-break:strict}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
 :focus-visible{outline:3px solid #1f5fd0;outline-offset:2px}
 
@@ -38,11 +45,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .scene svg{position:absolute;overflow:visible}
 .pet{position:absolute;left:0;top:42px;bottom:0;width:112px;cursor:pointer}
 .tools{display:contents}
-.tools span{position:relative;z-index:1;display:flex}
-.tools button{height:42px;padding:0 8px;font-size:15px;border-radius:12px;white-space:nowrap}
+.tools span{position:relative;z-index:1;display:flex;min-width:max-content}
+.tools button{position:relative;height:42px;padding:0 8px;font-size:15px;border-radius:12px;white-space:nowrap}
 .t1{grid-area:clear;margin-left:-8px}.t2{grid-area:menu;margin-right:-6px}
-.back{width:36px;font-size:22px!important;line-height:1}
-.tools [aria-expanded=true]{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:6px}
+.tools .gear{width:38px;padding:0;display:grid;place-items:center}.gear svg{width:23px;height:23px}
+.tools [aria-expanded=true]::before{content:"";position:absolute;inset:5px 1px;border-radius:12px;background:currentColor;opacity:.17}
 .sum{grid-area:sum;position:relative;display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;min-height:66px;padding-left:112px;pointer-events:none}
 .sum p{margin:0;font-size:13px;line-height:18px;white-space:nowrap}
 .total{font:var(--w) 54px/1 var(--num);white-space:nowrap}
@@ -66,7 +73,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .chip{flex:none;min-width:46px;padding:4px 6px;border-radius:9px;background:var(--c);color:var(--o);font:var(--w) 14px/1.2 var(--num);text-align:center}
 .list .new button{animation:put .5s steps(1)}
 @keyframes put{0%{background:var(--hit)}}
-.empty{margin:auto;padding:0 26px;text-align:center;text-wrap:balance;color:var(--sub);font-size:15px;line-height:1.55}
+.empty{margin:auto;padding:0 10px;text-align:center;white-space:pre-line;color:var(--sub);font-size:15px;line-height:1.55}
 
 .entry,.picked{grid-row:3;height:56px;display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:0 14px;border-top:3px solid var(--rim)}
 .picked{padding:0 8px 0 4px;gap:6px;background:var(--hit)}
@@ -112,8 +119,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .pad[data-hand=L] .keys{grid-template-columns:1.25fr 3fr}
 .pad[data-hand=L] .rates{order:-1}
 
-.sheet{grid-row:2/-1;scrollbar-width:thin;z-index:2;background:var(--bg);display:flex;flex-direction:column;gap:14px;padding:16px 14px calc(12px + env(safe-area-inset-bottom));overflow-y:auto}
-.sheet h3{margin:0;font-size:17px;line-height:1.4;font-weight:800}
+.sheet{grid-row:2/-1;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--fg) 35%,transparent) transparent;z-index:2;background:var(--bg);display:flex;flex-direction:column;gap:14px;padding:16px 14px calc(12px + env(safe-area-inset-bottom));overflow-y:auto}
+.sheet h2{margin:0;font-size:17px;line-height:1.4;font-weight:800}
 .sheet p{margin:0;font-size:14px;line-height:1.6;color:var(--sub)}
 .sheet table{width:100%;border-collapse:collapse;font-size:16px}
 .sheet th,.sheet td{padding:8px 0;border-bottom:1.5px solid var(--line);text-align:right;font-weight:700}
@@ -124,12 +131,23 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .seg{display:flex;gap:6px;background:var(--hit);padding:4px;border-radius:18px}
 .seg button{flex:1;min-height:46px;padding:4px 6px;border-radius:14px;font-size:15px;line-height:1.3}
 .seg [aria-pressed=true]{background:var(--fg);color:var(--bg)}
-.faces{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
-.faces button{height:60px;padding:5px;border-radius:16px}
-.faces svg{display:block;width:100%;height:100%}
-.faces [aria-pressed=true]{background:var(--hit);box-shadow:inset 0 0 0 3px var(--acc)}
-.sheet .more{align-self:center;min-height:44px;font-size:15px;text-decoration:underline;text-underline-offset:4px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+.demos{display:flex;flex-wrap:wrap;gap:8px}
+.demos button{min-height:44px;padding:0 14px;border-radius:22px;background:var(--hit);font-size:15px}
+.sheet .host{display:flex;justify-content:center;gap:8px;--claude-color:var(--fg)}
+
+/* きせかえ。入力欄の場所に出し、上の絵と下のキーを見せたまま着替える */
+.wear{grid-row:3;display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px 8px;padding:7px 10px 11px;border-top:3px solid var(--rim);background:var(--hit)}
+.wear p{margin:0;padding-left:3px;font:var(--w) 20px/1.25 var(--num);white-space:nowrap}
+.wear small{display:block;font:800 13px/1.4 var(--txt)}
+.wear .done{height:42px;padding:0 16px;border-radius:21px;background:var(--fg);color:var(--bg);font-size:14px}
+.faces{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);justify-items:center;gap:8px}
+.faces button{width:100%;max-width:74px;height:64px;padding:5px;border-radius:20px;background:var(--tile);touch-action:manipulation}
+.faces svg{display:block;width:100%;height:100%}
+.faces [aria-pressed=true]{box-shadow:0 0 0 3px var(--hit),0 0 0 6px var(--acc)}
+[data-id=maru]{--tile:#2a8d79}[data-id=ichigo]{--tile:#ffa3b9}[data-id=sanpo]{--tile:#7fd0f5}[data-id=dot]{--tile:#6a5bc8}[data-id=yoru]{--tile:#141a47}
+[data-skin=dot] .faces button,[data-skin=dot] .wear .done{border-radius:0}
 
 /* パグ丸の表情 */
 .eh,.mo,.sw,.ew{display:none}
@@ -138,21 +156,25 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .mo,.hop{transform-box:fill-box;transform-origin:50% 0}
 [data-mood=yum] .mo{animation:chew .16s 7 alternate}
 @keyframes chew{to{transform:scaleY(.4)}}
+/* ドット絵は口の段が体までつながっているので、縮めずに、あけた口ととじた口を入れ替える */
+[data-skin=dot][data-mood=yum] .mn{display:inline}[data-skin=dot][data-mood=yum] .mo{animation:nibble .32s steps(1) 4}
+@keyframes nibble{50%{opacity:0}}
 [data-mood=joy] .hop{animation:hop .4s ease-out}
 @keyframes hop{35%{transform:translateY(-9%) scale(1.02,.99)}70%{transform:translateY(0) scale(1.03,.96)}}
 .fly{position:absolute;z-index:3;left:0;top:0;font:var(--w) 21px/1 var(--num);color:var(--fg);pointer-events:none}
 
-@container app (max-width:350px){.in.s{font-size:12.5px}.total{font-size:44px}.total.m{font-size:35px}.total.l{font-size:27px}.rates small{font-size:12.5px;letter-spacing:-.03em}.rates .pre small{font-size:15px}.sum{padding-left:92px}.budget{margin-left:92px;font-size:13px;gap:6px}.tools button{padding:0 6px;font-size:14px}.back{width:30px}.quit{padding:0 6px}.eat{padding:0 14px 0 10px}}
+@container app (max-width:350px){.in.s{font-size:12.5px}.total{font-size:44px}.total.m{font-size:35px}.total.l{font-size:27px}.rates small{font-size:12.5px;letter-spacing:-.03em}.rates .pre small{font-size:15px}.sum{padding-left:92px}.budget{margin-left:92px;font-size:13px;gap:6px}.tools button{padding:0 6px;font-size:14px}.tools .gear{width:32px}.quit{padding:0 6px}.eat{padding:0 14px 0 10px}}
 @container app (max-height:640px){
  .band{grid-template:"clear budget menu" 40px "sum sum sum" auto/auto 1fr auto;padding-bottom:4px}
  .tools button{height:40px}
  .budget{height:40px;margin:0!important;padding:0 4px!important;overflow:visible!important;flex-wrap:nowrap!important;flex-direction:column!important;align-items:center;justify-content:center!important;gap:0!important;font-size:12.5px;line-height:1.25}.budget>*{max-width:100%;overflow:hidden;text-overflow:ellipsis}.budget i{display:none}
  .sum{min-height:50px}.sum p{display:none}
  .total{font-size:44px}.total.m{font-size:35px}.total.l{font-size:27px}
- .entry,.picked{height:50px}.pet{top:40px}}
+ .entry,.picked{height:50px}.pet{top:40px}
+ .wear{padding:5px 8px}.wear p{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.faces{grid-area:1/1;gap:7px}.faces button{height:46px;padding:3px;border-radius:14px}.faces [aria-pressed=true]{box-shadow:0 0 0 2px var(--hit),0 0 0 5px var(--acc)}.wear .done{grid-area:1/2;padding:0 11px}}
 
 /* ==== 1 まるごとパグ：上半分がパグ丸の顔。合計は口もと、点数は舌、予算は首輪の鈴 ==== */
-[data-skin=maru]{--num:var(--pop);--w:400;--on:#3a2724;--r:20px;
+:is([data-skin=maru],[data-page=maru]){--top:#ecc48f;--num:var(--pop);--w:400;--on:#3a2724;--r:20px;
  --bg:#fffaf1;--fg:#3a2724;--sub:#7d5d4b;--line:#f0dfc4;--ring:#d9b88d;--hit:#fbe7c6;--acc:#1c7f6d;--onacc:#fff;--rim:#4a3431;
  --pad:#f6dcb2;--ps:#6d5040;--k:#fffdf8;--kt:#3a2724;--ke:#d7b280;--s:#ecc48f;--st:#3a2724;--se:#c99a60;
  --c10:#2e6cb5;--e10:#1e4c84;--c8:#1c7f5c;--e8:#115840;--c1:#fdb13f;--o1:#432100;--e1:#cd8217;--c0:#4a3431;--o0:#ffeccb;--e0:#2a1b19;
@@ -178,7 +200,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 [data-skin=maru] .pad{background:radial-gradient(130% 34% at 50% 0,#fbe9cb 0 99%,#0000),#f6dcb2}
 
 /* ==== 2 いちごミルク ==== */
-[data-skin=ichigo]{--num:"Cherry Bomb One",var(--txt);--w:900;--on:#7a1230;--r:24px;
+:is([data-skin=ichigo],[data-page=ichigo]){--top:#ffcdd9;--num:"Cherry Bomb One",var(--txt);--w:900;--on:#7a1230;--r:24px;
  --bg:#fffafb;--fg:#6d1a32;--sub:#a13f5b;--line:#fbdce4;--ring:#f3a8bc;--hit:#ffe3ea;--acc:#d92b4b;--onacc:#fff;--rim:#ff9db4;
  --pad:#ffdfe7;--ps:#8e2f4b;--k:#fff;--kt:#a3204a;--ke:#f4a9bd;--s:#ffc3d1;--st:#7a1230;--se:#ee93ab;
  --c10:#7a58c6;--e10:#583c98;--c8:#2f7d36;--e8:#1e5a25;--c1:#ffbd45;--o1:#5a2b00;--e1:#db9218;--c0:#8a3b2e;--e0:#5f241b;
@@ -195,7 +217,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 [data-skin=ichigo] .num button{font-size:33px}[data-skin=ichigo] .rates b{font-size:30px}
 
 /* ==== 3 おさんぽ日和：使った分だけ、パグ丸が犬小屋へ歩く ==== */
-[data-skin=sanpo]{--num:var(--txt);--w:900;--on:#17375e;--r:22px;
+:is([data-skin=sanpo],[data-page=sanpo]){--top:#86d3f7;--num:var(--txt);--w:900;--on:#17375e;--r:22px;
  --bg:#fff;--fg:#17375e;--sub:#4a688a;--line:#dceaf4;--ring:#a9cfe6;--hit:#dff2fc;--acc:#1c6fd1;--onacc:#fff;--rim:#7cc152;
  --pad:#bfe59a;--ps:#28532a;--k:#fff;--kt:#17375e;--ke:#86bf5d;--s:#eaf8d9;--st:#17375e;--se:#86bf5d;
  --c10:#1c6fd1;--e10:#124a8f;--c8:#1e7f43;--e8:#12592c;--c1:#ffd03f;--o1:#4a3300;--e1:#cf9f12;--c0:#7a4f30;--e0:#53331c;
@@ -217,7 +239,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 [data-skin=sanpo] .pad[data-hand=L]{--side:right}
 
 /* ==== 4 ドット絵：ゲームのパグ丸。予算の残りはハートの数 ==== */
-[data-skin=dot]{--num:"Press Start 2P","DotGothic16",monospace;--w:400;--txt:"DotGothic16","M PLUS Rounded 1c",monospace;--on:#fff;--r:0;
+:is([data-skin=dot],[data-page=dot]){--top:#3b2f7c;--num:"Press Start 2P","DotGothic16",monospace;--w:400;--txt:"DotGothic16","M PLUS Rounded 1c",monospace;--on:#fff;--r:0;
  --bg:#1e1942;--fg:#fff;--sub:#c3bbf2;--line:#4a4186;--ring:#8f85d6;--hit:#3b3278;--acc:#ffd84d;--onacc:#2a1a1c;--rim:#fff;
  --pad:#b9aeea;--ps:#2a2150;--k:#fffdf3;--kt:#2a2150;--ke:#2a2150;--s:#e9e3ff;--st:#2a2150;--se:#2a2150;
  --c10:#2b62d6;--c8:#1b7a43;--c1:#ffcb3d;--o1:#3a2400;--c0:#4a3431;--e10:#2a2150;--e8:#2a2150;--e1:#2a2150;--e0:#2a2150;
@@ -226,7 +248,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 [data-skin=dot] :is(.total,.num button,.rates b,.list b,.chip,.in){-webkit-text-stroke:0}
 [data-skin=dot] .num button{padding-top:.2em}[data-skin=dot] .pad .strip .slot:not(.w){font:400 28px/1 "DotGothic16";-webkit-text-stroke:.07em currentColor}[data-skin=dot] .rates b{padding-top:.25em}[data-skin=dot] .rates .r0 b{padding-top:0;-webkit-text-stroke:.022em currentColor}[data-skin=dot] .list b,[data-skin=dot] .in{padding-top:.2em}[data-skin=dot] .chip{padding:8px 4px 4px}
 [data-skin=dot] .band{padding-bottom:14px;background:linear-gradient(#8fd35c 0 4px,#6aa83f 4px 6px,#0000 6px) 0 100%/100% 14px no-repeat,repeating-linear-gradient(90deg,#8a5430 0 4px,#a8703f 4px 20px) 0 100%/100% 14px no-repeat,
- radial-gradient(#fff 0 0) 24% 18%/3px 3px no-repeat,radial-gradient(#fff 0 0) 47% 34%/3px 3px no-repeat,radial-gradient(#ffd84d 0 0) 62% 12%/3px 3px no-repeat,radial-gradient(#fff 0 0) 9% 44%/3px 3px no-repeat,radial-gradient(#b9aeea 0 0) 36% 58%/3px 3px no-repeat,#3b2f7c}
+ radial-gradient(#fff 0 0) 14px 58px/3px 3px no-repeat,radial-gradient(#b9aeea 0 0) 58px 45px/3px 3px no-repeat,radial-gradient(#ffd84d 0 0) 96px 53px/3px 3px no-repeat,radial-gradient(#fff 0 0) 132px 45px/3px 3px no-repeat,radial-gradient(#b9aeea 0 0) 178px 51px/3px 3px no-repeat,#3b2f7c}   /* 星は、字のとなりに置かない（読点や中黒に見える） */
 [data-skin=dot] .total{font-size:32px;color:#ffe37a;text-shadow:3px 3px 0 #191238;padding:4px 0 8px}[data-skin=dot] .total.m{font-size:24px}[data-skin=dot] .total.l{font-size:20px}[data-skin=dot] .total small{font-size:24px;-webkit-text-stroke:.05em currentColor}[data-skin=dot] .c{margin-right:-.42em}
 [data-skin=dot] .list b{font-size:16px}[data-skin=dot] .chip{font-size:12px}[data-skin=dot] .in{font-size:24px}[data-skin=dot] .in.m{font-size:18px}[data-skin=dot] .in.l{font:400 18px/1.25 "DotGothic16";padding-top:0}[data-skin=dot] .in.s{font-size:14px}
 [data-skin=dot] .budget i{flex:0 1 70px;overflow:hidden;height:10.5px;border-radius:0;background:var(--h0) 0 0/14px 10.5px}
@@ -243,16 +265,16 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 [data-skin=dot] .pad button{font-size:24px}[data-skin=dot] .pad .strip button{font-size:20px}[data-skin=dot] .pad .strip .w{font:400 18px/1.1 "DotGothic16"}[data-skin=dot] .pad .strip .ww{font-size:15px}[data-skin=dot] .rates button{gap:4px;padding-top:2px}[data-skin=dot] .rates b{font-size:18px}[data-skin=dot] .rates .r0 b{font:400 24px/1 "DotGothic16"}[data-skin=dot] .pad .rates small{font:400 14px/1.1 "DotGothic16"}[data-skin=dot] .pad .rates .l small{font-size:12px}[data-skin=dot] .pad .cut button{font:400 20px/1 "DotGothic16"}
 
 /* ==== 5 おやすみ：暗い部屋でもまぶしくない夜の色 ==== */
-[data-skin=yoru]{--num:"Zen Maru Gothic",var(--txt);--w:900;--on:#fff3cf;--r:30px;
+:is([data-skin=yoru],[data-page=yoru]){--top:#11163d;--num:"Zen Maru Gothic",var(--txt);--w:900;--on:#fff3cf;--r:30px;
  --bg:#232a63;--fg:#fbf6ff;--sub:#bcc0f2;--line:#38408a;--ring:#6d76c9;--hit:#343c86;--acc:#ffe28a;--onacc:#2b2500;--rim:#6d76c9;
  --pad:#171c4b;--ps:#bcc0f2;--k:#363f8e;--kt:#fff6dc;--ke:#0f133a;--s:#262d6c;--st:#d9dcff;--se:#0f133a;
  --c10:#a9c0ff;--o10:#172050;--e10:#6c84cc;--c8:#9be7c0;--o8:#0c3626;--e8:#5fae86;--c1:#ffc796;--o1:#4a2400;--e1:#cf9158;--c0:#fff0bf;--o0:#3a2c00;--e0:#cbb671;
  --del:#ff9fb0;--ondel:#4a0a19;--deledge:#c4647a;--stage:#2c3377;--dots:#3a4290;--name:#fff3cf;--rail:#4b54a8;--fill:#ffe28a}
-[data-skin=yoru] .band{background:radial-gradient(#fff 1px,#0000 1.6px) 30px 12px/97px 71px,radial-gradient(#ffe9a8 1.2px,#0000 1.8px) 71px 46px/131px 89px,linear-gradient(#11163d,#2f3780)}
+[data-skin=yoru] .band{background:radial-gradient(circle at 8px 52px,#fff 1.1px,#0000 1.7px),radial-gradient(circle at 58px 49px,#ffe9a8 1.4px,#0000 2.0px),radial-gradient(circle at 99px 60px,#fff 1.1px,#0000 1.7px),radial-gradient(circle at 134px 46px,#ffe9a8 1.4px,#0000 2.0px),radial-gradient(circle at 171px 52px,#fff 1.1px,#0000 1.7px),radial-gradient(circle at 212px 45px,#fff 1.1px,#0000 1.7px),linear-gradient(#11163d,#2f3780)}
 [data-skin=yoru] .moon{width:126px;left:0;bottom:-4px;z-index:1}
 [data-skin=yoru] .sum{padding-left:126px}[data-skin=yoru] .budget{margin-left:126px}[data-skin=yoru] .pet{width:126px}
 [data-skin=yoru] .total{color:#fff3cf}
-[data-skin=yoru] .budget i::after{content:"★";position:absolute;left:var(--p,0%);top:50%;transform:translate(-50%,-54%);font:15px/1 sans-serif;color:#ffe28a;-webkit-text-stroke:3px #2f3780;paint-order:stroke fill}
+[data-skin=yoru] .budget i{margin:0 6px}[data-skin=yoru] .budget i::after{content:"★";position:absolute;left:var(--p,0%);top:50%;transform:translate(-50%,-54%);font:15px/1 sans-serif;color:#ffe28a;-webkit-text-stroke:3px #2f3780;paint-order:stroke fill}
 [data-skin=yoru] .pad{background:radial-gradient(#8f97e6 .9px,#0000 1.5px) 14px 20px/67px 59px,#171c4b}
 [data-skin=yoru] .z{animation:z 3.2s ease-in-out infinite}
 @keyframes z{0%{opacity:0;transform:translate(-3px,6px)}40%,70%{opacity:1}100%{opacity:0;transform:translate(5px,-8px)}}
@@ -298,80 +320,38 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
  [data-skin=yoru] .moon,[data-skin=yoru] .pet{width:152px}[data-skin=yoru] .sum{padding-left:148px}[data-skin=yoru] .budget{margin-left:142px}}
 [data-skin=dot] .sum p{position:relative;top:-5px}
 
-/* ==== ページ。スマホは「見比べる」と「電卓」を切り替え、広い画面は横に並べる ==== */
-body{display:flex;flex-direction:column}
-.bar{flex:none;display:flex;align-items:center;gap:6px;min-height:52px;padding:calc(3px + env(safe-area-inset-top)) 10px 3px;--claude-color:#3a2724}
-.bar strong{flex:1;font:400 17px/1.3 var(--pop)}
-.stage,.plan{flex:1;min-height:0}
-.stage{padding-top:env(safe-area-inset-top);background:var(--stage)}
-.phone{height:100%}
-.plan{overflow-y:auto;overscroll-behavior:contain;padding:4px 16px calc(36px + env(safe-area-inset-bottom))}
-body[data-view=calc] :is(.plan,.bar),body[data-view=list] .stage,.mini .back{display:none}
-
-h1{margin:8px 0 6px;font:400 clamp(27px,3.6vw,40px)/1.3 var(--pop);word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
-.lead{margin:0 0 18px;text-wrap:pretty}
-.cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.card,.tip{position:relative;isolation:isolate;overflow:hidden;border-radius:26px;padding:12px 12px 16px}
-.card{background:var(--stage);color:var(--name);-webkit-text-stroke:0}
-.card::before,.stage::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--dots);-webkit-mask:var(--pawmark) 0 0/76px 76px;mask:var(--pawmark) 0 0/76px 76px}
+/* ==== ページ。スマホは画面いっぱい、広い画面はまん中に1台 ==== */
+.stage{height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background:var(--top)}
+.phone{position:relative;height:100%;container:phone/size}
+.old{position:absolute;inset:0;z-index:5;pointer-events:none}   /* 着替える前の見た目の写し */
 :root{--pawmark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 76'%3E%3Cg id='p' transform='rotate(-16 20 20)'%3E%3Cellipse cx='12' cy='14' rx='3.4' ry='4.6'/%3E%3Cellipse cx='20' cy='10' rx='3.6' ry='5'/%3E%3Cellipse cx='28' cy='14' rx='3.4' ry='4.6'/%3E%3Cpath d='M20 18c6 0 10 5 10 9 0 5-5 5-10 4-5 1-10 1-10-4 0-4 4-9 10-9Z'/%3E%3C/g%3E%3Cg transform='translate(38 38) rotate(14 20 20)'%3E%3Cellipse cx='12' cy='14' rx='3.4' ry='4.6'/%3E%3Cellipse cx='20' cy='10' rx='3.6' ry='5'/%3E%3Cellipse cx='28' cy='14' rx='3.4' ry='4.6'/%3E%3Cpath d='M20 18c6 0 10 5 10 9 0 5-5 5-10 4-5 1-10 1-10-4 0-4 4-9 10-9Z'/%3E%3C/g%3E%3C/svg%3E")}
 [data-skin=dot]{--h0:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 6' shape-rendering='crispEdges'%3E%3Cpath fill='%236f64bd' d='M1 0h2v1h1v-1h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1z'/%3E%3C/svg%3E");
  --h1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 6' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff6b86' d='M1 0h2v1h1v-1h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1z'/%3E%3Cpath fill='%23fff' d='M1 1h1v1h-1z'/%3E%3C/svg%3E")}
-.mini{position:relative;overflow:hidden;aspect-ratio:390/760;border-radius:18px;box-shadow:0 0 0 4px #fff,0 8px 18px #0003}
-.mini .calc{position:absolute;left:0;top:0;width:390px;height:760px;transform-origin:0 0;transform:scale(var(--zoom,.4))}
-.mini .in::after{animation:none}
-.card h2{margin:14px 0 2px;font:400 17px/1.35 var(--pop);word-break:keep-all;overflow-wrap:anywhere}
-.card h2 button{text-align:left}
-.card h2 button::after{content:"";position:absolute;inset:0;border-radius:26px}
-.card p{margin:0;font-size:13.5px;line-height:1.55;font-weight:500;text-wrap:pretty}
-.card p,.tip li,.lead{word-break:auto-phrase}
-.card.now{box-shadow:0 0 0 4px #3a2724}
-.card h2 button:focus-visible{outline:0}.card h2 button:focus-visible::after{outline:4px solid #1f5fd0;outline-offset:-4px}
-.tip{background:#fff3d9;padding:18px 14px;display:flex;flex-direction:column;justify-content:center}
-.tip h2,.how h2{margin:0 0 8px;font:400 19px/1.4 var(--pop);word-break:keep-all;overflow-wrap:anywhere}.how h2{font-size:22px}
-.tip ol{margin:0 0 14px;padding-left:1.4em;font-size:15px;line-height:1.6}.tip li{margin:0 0 6px}
-.btn{min-height:46px;padding:0 20px;border-radius:23px;background:#3a2724;color:#fff;font-weight:700}
-.how{margin-top:30px}.how p{margin:0 0 12px}
-.demos{display:flex;flex-wrap:wrap;gap:8px}
-.demos button{min-height:46px;padding:0 16px;border-radius:23px;background:#f3ece4;font-weight:700;font-size:15px}
+@media (min-width:700px) and (min-height:520px){
+ .stage{display:grid;place-items:center;position:relative;isolation:isolate;padding:14px;background:var(--stage)}
+ .stage::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--dots);-webkit-mask:var(--pawmark) 0 0/76px 76px;mask:var(--pawmark) 0 0/76px 76px}
+ .phone{width:410px;height:min(800px,100%);border:9px solid #fff;border-radius:44px;overflow:hidden;box-shadow:0 14px 34px #0003}
+}
+/* 横向きのスマホ。キーを右に、合計と明細を左に */
+@container phone (max-height:519px) and (min-width:560px){
+ .calc:not(:has(>.sheet:not([hidden]))){grid-template-columns:minmax(0,1fr) min(46%,430px)}   /* キーの幅は、どのデザインでも同じ */
+}
+@container app (max-height:519px) and (min-width:560px){
+ .band,.list,.entry,.picked,.wear{grid-column:1}.pad{grid-area:1/2/-1/3;--h:calc((100cqh - 56px)/4.74);align-content:center}
+}
 
-@media (min-width:700px){
- body{display:grid;grid-template-columns:380px minmax(0,1fr);height:auto;align-items:start}
- .bar{position:absolute;right:0;top:0;z-index:4;min-height:0;padding:10px 16px}
- body .bar{display:flex!important}.bar :is(strong,img),.stage .back{display:none}
- body .stage{display:grid!important;place-items:center;position:sticky;top:0;height:100vh;padding:14px;background:var(--stage);isolation:isolate}
- .phone{width:min(100%,410px);height:min(800px,100%);border:9px solid #fff;border-radius:44px;overflow:hidden;box-shadow:0 14px 34px #0003}
- body .plan{display:block!important;overflow:visible;padding:34px 24px 44px}
- h1{margin-top:12px}
-}
-@media (min-width:1000px){
- body{grid-template-columns:minmax(440px,36vw) minmax(0,1fr)}
- body .plan{padding-inline:36px;max-width:1040px}
- .cards{grid-template-columns:repeat(3,1fr);gap:16px}
- .card h2{font-size:19px}.card p{font-size:14.5px}
-}
-@media (min-width:1240px){
- .cards{grid-template-columns:repeat(5,1fr);gap:12px}.tip{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px 28px;padding:18px 24px}.tip h2{flex:0 0 9.5em;margin:0;font-size:21px}.tip ol{flex:1;margin:0;font-size:16px}.tip li{margin:0}
- .card{padding:10px 10px 14px}.card h2{font-size:16px}.card p{font-size:13px}
-}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body data-view="list">
-
-<div class="bar">
- <img src="icons/icon.svg" width="38" height="38" alt=""><strong>パグの買い物電卓</strong>
- <claude-comment></claude-comment><claude-share></claude-share>
-</div>
-
-<section class="stage" data-skin="maru" aria-label="電卓">
- <div class="phone"><div class="calc" id="calc" data-skin="maru" data-mood="">
+<body>
+<main class="stage" aria-label="パグの買い物電卓">
+ <div class="phone"><div class="calc" id="calc" data-mood=""><script>{ const me = document.currentScript; me.parentNode.dataset.skin = document.documentElement.dataset.page; me.remove(); }</script>
 
   <div class="band">
    <div class="scene" aria-hidden="true"></div><div class="pet"></div>
    <div class="tools">
-    <span class="t1"><button type="button" class="back" aria-label="デザインの一覧へ戻る">‹</button><button type="button" class="clear">空にする</button></span>
-    <span class="t2"><button type="button" data-sheet="detail" aria-expanded="false">内訳</button><button type="button" data-sheet="prefs" aria-expanded="false">設定</button></span>
+    <span class="t1"><button type="button" class="gear" data-sheet="prefs" aria-expanded="false" aria-label="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="5.600" stroke-width="4"/><circle cx="12" cy="12" r="8.900" stroke-width="4.200" stroke-dasharray="4.200 2.790" stroke-dashoffset="2.100"/></svg></button><button type="button" class="clear">空にする</button></span>
+    <span class="t2"><button type="button" data-sheet="detail" aria-expanded="false">内訳</button><button type="button" data-sheet="wear" aria-expanded="false">きせかえ</button></span>
    </div>
    <div class="sum"><p><span class="lab">レジでの合計 </span><span class="count"></span></p><div class="total"></div></div>
    <button type="button" class="budget"><span></span><i></i><b></b></button>
@@ -381,6 +361,11 @@ h1{margin:8px 0 6px;font:400 clamp(27px,3.6vw,40px)/1.3 var(--pop);word-break:ke
 
   <div class="entry"><p class="note" role="status"></p><button type="button" class="act" hidden></button><output class="in" aria-live="off" aria-label="入力中の金額"></output></div>
   <div class="picked" hidden><button type="button" class="quit">やめる</button><p role="status"></p><button type="button" class="eat"><svg aria-hidden="true"><use href="#paw"/></svg>消す</button></div>
+
+  <div class="wear" hidden>
+   <p role="status"></p><button type="button" class="done">閉じる</button>
+   <div class="faces" role="group" aria-label="デザイン"></div>
+  </div>
 
   <div class="pad" data-hand="R">
    <div class="strip">
@@ -398,43 +383,30 @@ h1{margin:8px 0 6px;font:400 clamp(27px,3.6vw,40px)/1.3 var(--pop);word-break:ke
   </div>
 
   <div class="sheet detail" hidden>
-   <h3>レシートの内訳</h3>
+   <h2>レシートの内訳</h2>
    <table><thead><tr><th>区分</th><th>税抜</th><th>税</th><th>税込</th></tr></thead><tbody></tbody></table>
-   <h3>1円未満の扱い</h3>
+   <h2>1円未満の扱い</h2>
    <div class="seg" data-set="round"><button type="button" data-v="floor">切り捨て</button><button type="button" data-v="round">四捨五入</button><button type="button" data-v="ceil">切り上げ</button></div>
    <p>税率ごとに合計してから、1回だけ端数を処理します。レシートと数円違うときは、ここを店に合わせてください。</p>
    <button type="button" class="done">閉じる</button>
   </div>
 
   <div class="sheet prefs" hidden>
-   <h3>デザイン</h3>
-   <div class="faces"></div>
-   <h3>持つ手</h3>
+   <h2>持つ手</h2>
    <div class="seg" data-set="hand"><button type="button" data-v="L">左手</button><button type="button" data-v="R">右手</button></div>
-   <h3>食品の税率</h3>
-   <div class="seg" data-set="after"><button type="button" data-v="">今日の日付どおり</button><button type="button" data-v="1">2027年4月以降を試す</button></div>
-   <p>2027年4月1日になると「食品」の表示が8%キーから1%キーへ自動で移ります。キーの場所は変わりません。</p>
-   <h3>予算</h3>
+   <h2>使い方</h2>
+   <p>押すと、電卓がお手本どおりに動きます。かごの中身は変わりません。</p>
+   <div class="demos"></div>
+   <h2>予算</h2>
    <p>金額を打ってから、合計のそばの「予算」を押すと決まります。</p>
+   <h2>食品の税率</h2>
+   <p>2027年4月1日になると「食品」の表示が8%キーから1%キーへ自動で移ります。キーの場所は変わりません。</p>
+   <div class="host"><claude-comment></claude-comment><claude-share></claude-share></div>
    <button type="button" class="done">閉じる</button>
   </div>
 
   <div class="sr live" role="status"></div>
  </div></div>
-</section>
-
-<main class="plan">
- <h1>どのパグ丸にする？</h1>
- <p class="lead">押すと、そのまま電卓として使えます。電卓の中のパグ丸を押すと、次のデザインに変わります。</p>
- <ul class="cards">
-  <li class="card" data-skin="maru"><div class="mini" aria-hidden="true" inert></div><h2><button type="button" data-wear="maru">1 まるごとパグ</button></h2><p>上半分がパグ丸の顔。合計は口もと、予算は首輪の鈴で見えます。</p></li>
-  <li class="card" data-skin="ichigo"><div class="mini" aria-hidden="true" inert></div><h2><button type="button" data-wear="ichigo">2 いちごミルク</button></h2><p>いちご帽子と、ピンクのチェック柄。いちばん甘いデザインです。</p></li>
-  <li class="card" data-skin="sanpo"><div class="mini" aria-hidden="true" inert></div><h2><button type="button" data-wear="sanpo">3 おさんぽ日和</button></h2><p>使った分だけ、パグ丸が道を歩いて犬小屋へ近づきます。</p></li>
-  <li class="card" data-skin="dot"><div class="mini" aria-hidden="true" inert></div><h2><button type="button" data-wear="dot">4 ドット絵</button></h2><p>ゲームのパグ丸が登場。予算の残りは、ハートの数で出ます。</p></li>
-  <li class="card" data-skin="yoru"><div class="mini" aria-hidden="true" inert></div><h2><button type="button" data-wear="yoru">5 おやすみ</button></h2><p>月の上で眠るパグ丸。夜に見てもまぶしくない色です。</p></li>
-  <li class="tip"><h2>打った数字は、<wbr>あとから<wbr>選んで<wbr>消せます</h2><ol><li>消したい行を押す（いくつでも）</li><li>「消す」を押すと、パグ丸がぱくっと食べる</li><li>間違えたら「元に戻す」</li></ol><div><button type="button" class="btn" data-demo="0">お手本を見る</button></div></li>
- </ul>
- <section class="how"><h2>ほかの使い方</h2><p>押すと、電卓がお手本どおりに動きます。</p><div class="demos" id="demos"></div></section>
 </main>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="paw" viewBox="0 0 24 24"><g fill="currentColor"><ellipse cx="5" cy="11" rx="2.500" ry="3.300"/><ellipse cx="9.600" cy="6.200" rx="2.500" ry="3.500"/><ellipse cx="14.600" cy="6.200" rx="2.500" ry="3.500"/><ellipse cx="19.100" cy="11" rx="2.500" ry="3.300"/><path d="M12 11.500c3.600 0 6.200 3.300 6.200 6 0 3.200-3 3.200-6.200 2.600-3.200.6-6.200.6-6.200-2.600 0-2.700 2.600-6 6.200-6Z"/></g></symbol></svg>
@@ -601,12 +573,10 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)');
 
 // ---- 状態。sel は選んでいる行の番号の並び ----
 const KEY = 'kaimono-dentaku-1', LOOK = 'kaimono-dentaku-look';
-const SAMPLE = { items: [{ e: '238', q: 1, ds: [], r: 8 }, { e: '328', q: 1, ds: [], r: 10 }, { e: '138', q: 3, ds: [], r: 8 }], s: '198', ds: [], q: 1, budget: 2000, hand: 'R', round: 'floor', after: false, sample: true };
-const S = { ...structuredClone(SAMPLE), mode: 'num', sel: [], sheet: '', note: null, fresh: [], picked: false };
-const look = { skin: 'maru', view: 'list' };
-let past = [], first = true, demo = null, demoNo = 0, lastBack = 0, lastRate = [0, 0], ate = -1e9, scroll = 1e6;
+const S = { items: [], s: '', ds: [], q: 1, budget: 0, hand: 'R', round: 'floor', picked: false, mode: 'num', sel: [], sheet: '', note: null, fresh: [], after: false };
+let past = [], touched = false, demo = null, demoNo = 0, lastBack = 0, lastRate = [0, 0], ate = -1e9, scroll = 1e6, bar = false;
 
-const kept = () => ({ items: S.items, s: S.s, ds: S.ds, q: S.q, budget: S.budget, hand: S.hand, round: S.round, after: S.after, sample: S.sample, picked: S.picked });
+const kept = () => ({ items: S.items, s: S.s, ds: S.ds, q: S.q, budget: S.budget, hand: S.hand, round: S.round, picked: S.picked });
 function restore(o) {
   if (!o || typeof o !== 'object') return;
   const expr = /^−?\d[\d.]*([×÷−]\d[\d.]*)*$/, cuts = a => Array.isArray(a) ? a.filter(d => d > 0 && d < 100) : [];
@@ -614,10 +584,14 @@ function restore(o) {
   if (Array.isArray(o.items)) S.items = o.items.filter(i => i && expr.test(i.e) && calc.value(i.e) !== null && RATES.includes(i.r)).map(i => ({ e: i.e, q: count(i.q), ds: cuts(i.ds), r: i.r }));
   S.s = /^[\d.×÷−]{0,24}$/.test(o.s) ? o.s : ''; S.ds = cuts(o.ds); S.q = count(o.q);
   S.budget = o.budget > 0 ? Math.floor(o.budget) : 0;
-  S.hand = o.hand === 'L' ? 'L' : 'R'; S.after = !!o.after; S.sample = o.sample === true; S.picked = o.picked === true;
+  S.hand = o.hand === 'L' ? 'L' : 'R'; S.picked = o.picked === true;
   S.round = ['floor', 'round', 'ceil'].includes(o.round) ? o.round : 'floor';
+  if (o.sample === true) {   // 試作の見本（3行と予算）が残っていたら外す。自分で足した行は残す
+    if (S.items.slice(0, 3).map(i => i.e + i.r).join() === '2388,32810,1388') S.items.splice(0, 3);
+    if (S.budget === 2000) S.budget = 0; if (S.s === '198') S.s = '';
+  }
 }
-const mark = () => { past.push(JSON.stringify({ items: S.items, s: S.s, ds: S.ds, q: S.q, budget: S.budget, sample: S.sample })); if (past.length > 60) past.shift(); };
+const mark = () => { past.push(JSON.stringify({ items: S.items, s: S.s, ds: S.ds, q: S.q, budget: S.budget })); if (past.length > 60) past.shift(); };
 const say = (text, act = '') => { S.note = { text, act }; };
 const no = text => { if (text) say(text); const e = q('.entry'); e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); };
 const idle = () => { S.mode = 'num'; S.sel = []; };
@@ -754,9 +728,9 @@ q('.rates').append(...RATES.map(r => { const b = key('r' + r, undefined, 'r' + r
 const size = (e, n, a, b) => { e.classList.toggle('m', n > a && n <= b); e.classList.toggle('l', n > b); };
 const SLOTS = { num: [['÷', '÷', '割る'], ['−', '−', '引く'], ['×', '×', 'かける、個数']], pick: [['e-', '−1個', '選んだ行を1個へらす'], ['e+', '＋1個', '選んだ行を1個ふやす'], ['eback', '打ち\n直す', '選んだ行を入力に戻して打ち直す']] };
 
-// かごの中身を、電卓1台に描く。見本の小さい5台と、さわれる1台で共通
-function paint(root, S) {
-  const q = s => root.querySelector(s), t = calc.totals(S.items, S.round), label = labels(S.after ? new Date(2027, 3, 1) : new Date()), last = S.items.at(-1);
+// かごの中身を描く
+function paint() {
+  const t = calc.totals(S.items, S.round), label = labels(S.after ? new Date(2027, 3, 1) : new Date()), last = S.items.at(-1);
   const now = S.s ? calc.value(S.s) : null, ent = now === null ? null : calc.item(S.s, S.ds, S.q, 0), its = S.sel.map(i => S.items[i]), pick = its.length > 0;
 
   const total = q('.total'), sum = fmt(t.sum);
@@ -781,7 +755,7 @@ function paint(root, S) {
       b.append(PAW.cloneNode(true), el('span', 'chip r' + it.r, NAME[it.r]), ex, el('b')); b.lastChild.append(...digits(fmt(calc.amount(it, S.round))));
       li.append(b); return li;
     }));
-    if (!S.items.length) list.append(el('li', 'empty', S.s ? '' : '値札の金額を打って、税率を押すと合計に足されます'));
+    if (!S.items.length) list.append(el('li', 'empty', S.s ? '' : '値札の金額を打って、\n税率を押すと合計に足されます'));
   }
   list.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', S.sel.includes(i)));
 
@@ -802,7 +776,7 @@ function paint(root, S) {
     const does = pick ? `選んだ行を${NAME[r]}に直す` : a !== null || !last ? r ? `${NAME[r]}で足す` : '税込の金額をそのまま足す' : last.r === r ? `直前の${NAME[r]}の商品を1個ふやす` : `直前の商品を${NAME[r]}に直す`;
     b.setAttribute('aria-label', `${does}、${sm.textContent}`);
   }
-  root.querySelectorAll('.slot').forEach((b, i) => {
+  qq('.slot').forEach((b, i) => {
     const [k, text, aria] = SLOTS[pick ? 'pick' : 'num'][i]; if (b.dataset.k !== k) { b.dataset.k = k; b.textContent = text; b.setAttribute('aria-label', aria); b.className = 'slot' + (pick ? ' w ww' : ''); }
     b.disabled = S.mode === 'cut' || k === 'e-' && its.every(it => it.q < 2) || k === 'eback' && its.length > 1;
   });
@@ -812,14 +786,14 @@ function paint(root, S) {
 }
 
 function render() {
-  if (S.sample && !S.items.length) { S.sample = false; if (S.budget === SAMPLE.budget) S.budget = 0; }   // 見本がなくなったら、見本の予算も外す
   const list = q('.list'), seen = document.activeElement, at = list.contains(seen) ? seen.dataset.i : '';
+  const end = list.clientHeight && list.scrollTop + list.clientHeight > list.scrollHeight - 2, cover = S.sheet && S.sheet !== 'wear';
   if (list.clientHeight && scroll < 1e6) scroll = list.scrollTop;
-  const { t, its, pick } = paint(app, S);
+  const { t, its, pick } = paint();
   if (at) q(`.list [data-i="${at}"]`)?.focus({ preventScroll: true });
   if (!moodT) app.dataset.mood = over() ? 'oops' : '';
 
-  q('.act').hidden = !S.note?.act; q('.act').textContent = S.note?.act === 'home' ? innerWidth < 700 ? '一覧に戻る' : '自分のかごに戻る' : '元に戻す';
+  q('.act').hidden = !S.note?.act; q('.act').textContent = S.note?.act === 'home' ? '自分のかごに戻る' : '元に戻す';
   q('.num').hidden = S.mode === 'cut'; q('.cut').hidden = S.mode !== 'cut';
   q('[data-k=dyen]').disabled = its.length > 1; q('[data-k=dno]').textContent = its.some(it => it.ds.length) ? '割引をはずす' : 'やめる';
   if (pick) {
@@ -827,12 +801,13 @@ function render() {
     q('.picked p').replaceChildren(`${many(its.length)}選び中`, el('small', '', `消すと合計 ${fmt(rest)}円`));
   }
 
-  for (const s of ['.list', '.entry', '.pad', '.picked']) q(s).hidden = !!S.sheet || s === '.entry' && pick || s === '.picked' && !pick;
-  for (const id of ['detail', 'prefs']) { q('.' + id).hidden = S.sheet !== id; q(`[data-sheet=${id}]`).setAttribute('aria-expanded', S.sheet === id); }
-  for (const g of qq('[data-set]')) for (const b of g.children) b.setAttribute('aria-pressed', b.dataset.v === { round: S.round, hand: S.hand, after: S.after ? '1' : '' }[g.dataset.set]);
+  // 内訳と設定は、明細とキーの上に重ねる。きせかえは入力欄とだけ入れ替えて、明細とキーを見せておく
+  for (const s of ['.list', '.entry', '.pad', '.picked']) q(s).hidden = !!cover || s === '.entry' && (pick || !!S.sheet) || s === '.picked' && !pick;
+  for (const id of ['detail', 'prefs', 'wear']) { q('.' + id).hidden = S.sheet !== id; q(`[data-sheet=${id}]`).setAttribute('aria-expanded', S.sheet === id); }
+  for (const g of qq('[data-set]')) for (const b of g.children) b.setAttribute('aria-pressed', b.dataset.v === S[g.dataset.set]);
   // 明細は勝手に動かさない。足した行・選んだ行が隠れているときだけ、見えるところまで送る
   if (list.clientHeight) {
-    list.scrollTop = scroll;
+    list.scrollTop = end && bar !== (S.sheet === 'wear') ? 1e6 : scroll; bar = S.sheet === 'wear';   // きせかえで高さが変わっても、いちばん下を見ていたら下のまま
     const aim = q(`.list [data-i="${pick ? S.sel.at(-1) : S.fresh[0]}"]`), a = aim?.offsetTop, z = a + aim?.offsetHeight;
     if (a < list.scrollTop) list.scrollTop = a; else if (z > list.scrollTop + list.clientHeight) list.scrollTop = z - list.clientHeight;
     scroll = list.scrollTop;
@@ -846,28 +821,35 @@ const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const row = (name, ...cells) => { const tr = el('tr'); const th = el('th', '', name); th.scope = 'row'; tr.append(th, ...cells.map(c => el('td', '', c === null ? '' : fmt(c)))); return tr; };
 
-// ---- デザインの着替え ----
-const SKINS = $$('[data-wear]').map(b => [b.dataset.wear, b.textContent]);
-q('.faces').append(...SKINS.map(([id, name]) => { const b = el('button'); b.type = 'button'; b.dataset.id = id; b.setAttribute('aria-label', name); b.innerHTML = ICON[id]; return b; }));
-q('.faces').after(el('button', 'more', '5つを並べて見る')); q('.more').type = 'button';
+// ---- きせかえ。見た目だけを替える。かごと打ちかけの金額はそのまま ----
+const SKINS = { maru: 'まるごとパグ', ichigo: 'いちごミルク', sanpo: 'おさんぽ日和', dot: 'ドット絵', yoru: 'おやすみ' }, root = document.documentElement;
+q('.faces').append(...Object.entries(SKINS).map(([id, name]) => { const b = el('button'); b.type = 'button'; b.dataset.id = id; b.setAttribute('aria-label', name); b.innerHTML = ICON[id].replace('<svg', '<svg aria-hidden="true"'); return b; }));
 function wear(id) {
-  look.skin = id; app.dataset.skin = $('.stage').dataset.skin = id; q('.scene').innerHTML = SCENE[id];
-  for (const b of $$('[data-wear],.faces button')) b.setAttribute('aria-pressed', (b.dataset.wear || b.dataset.id) === id);
-  for (const c of $$('.card')) c.classList.toggle('now', c.dataset.skin === id);
+  app.dataset.skin = root.dataset.page = id; store(LOOK, { skin: id }); q('.scene').innerHTML = SCENE[id]; q('.wear p').replaceChildren(el('small', '', 'どのパグ丸にする？'), SKINS[id]);
+  for (const b of qq('.faces button')) b.setAttribute('aria-pressed', b.dataset.id === id);
+  $('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--top').trim();   // スマホの上の帯も、デザインの色にする
 }
-const change = id => { wear(id); store(LOOK, look); render(); feel('joy', 650); };
-const view = v => { look.view = document.body.dataset.view = v; store(LOOK, look); if (v === 'calc') { scroll = 1e6; render(); } };
-for (const b of $$('[data-wear]')) b.addEventListener('click', () => { if (demo) stopDemo(); view('calc'); change(b.dataset.wear); });
-q('.faces').addEventListener('click', e => { const b = e.target.closest('button'); if (b) change(b.dataset.id); });
-q('.pet').addEventListener('click', () => change(SKINS[(SKINS.findIndex(s => s[0] === look.skin) + 1) % SKINS.length][0]));
-for (const s of ['.back', '.more']) q(s).addEventListener('click', () => { if (demo) stopDemo(); S.sheet = ''; idle(); render(); view('list'); if (innerWidth >= 700) $('.cards').scrollIntoView({ block: 'center' }); });
+// 本物はすぐに着替える。前の見た目は写しを上に重ね、at（押した所）へ吸いこませる。写しは触れないので、動いている間もキーは打てる
+function change(id, at) {
+  const old = app.cloneNode(true), top = q('.list').scrollTop; $('.old')?.remove();
+  wear(id); render();
+  if (calm.matches) return feel('joy', 650);
+  old.removeAttribute('id'); old.querySelector('.host').remove(); old.inert = true; old.classList.add('old'); app.after(old); old.querySelector('.list').scrollTop = top;
+  const o = old.getBoundingClientRect(), r = at.getBoundingClientRect(), x = r.left + r.width / 2 - o.left, y = r.top + r.height / 2 - o.top, far = Math.hypot(Math.max(x, o.width - x), Math.max(y, o.height - y));
+  old.animate({ clipPath: [far, 0].map(n => `circle(${n}px at ${x}px ${y}px)`) }, { duration: 420, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' }).onfinish = () => { old.remove(); feel('joy', 650); };
+}
+q('.faces').addEventListener('click', e => { const b = e.target.closest('button'); if (b) change(b.dataset.id, b); });
+// パグ丸を押すと、次のデザインへ
+q('.pet').addEventListener('click', e => {
+  const ids = Object.keys(SKINS), id = ids[(ids.indexOf(app.dataset.skin) + 1) % ids.length];
+  if (!demo && !S.sheet && !S.sel.length) say(SKINS[id] + 'に着替えました'); change(id, e.currentTarget);
+});
 
 // ---- 入力の受け口。触れた瞬間に打つ（clickを待つと、2本指で重ねて打ったときに抜ける） ----
 const pad = q('.pad'), held = new Map(); let hold = 0, released = -1e9;
 const user = k => {
   if (demo) stopDemo();
-  if (first && S.sample && S.s === SAMPLE.s && /^\d/.test(k)) S.s = '';   // 見本の金額の続きに打たせない
-  first = false; press(k);
+  press(k);
   try { navigator.vibrate?.(k[0] === 'r' ? 20 : 8); } catch { /* 非対応 */ }
 };
 pad.addEventListener('pointerdown', e => {
@@ -888,17 +870,17 @@ pad.addEventListener('contextmenu', e => e.preventDefault());
 pad.addEventListener('mousedown', e => e.preventDefault());   // マウスで押したキーに焦点を残さない
 
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || app.offsetParent === null) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
   const onButton = document.activeElement?.matches('button,a');
-  const k = /^[\d.]$/.test(e.key) ? e.key : { '*': '×', x: '×', '/': '÷', '-': '−', '%': '割引', Backspace: '⌫', Delete: '⌫', '+': 'r0', Enter: onButton ? '' : 'r' + calc.foodRate(S.after ? new Date(2027, 3, 1) : new Date()) }[e.key];
+  const k = /^[\d.]$/.test(e.key) ? e.key : { '*': '×', x: '×', '/': '÷', '-': '−', '%': '割引', Backspace: '⌫', Delete: '⌫', '+': 'r0', Enter: onButton ? '' : 'r' + calc.foodRate(new Date()) }[e.key];
   if (e.key === 'Escape') { S.sheet = ''; idle(); return render(); }
   if (k) { e.preventDefault(); if (onButton) document.activeElement.blur(); user(k); }   // 打ち始めたら、次の Enter は税率キーにする
 });
 
-q('.list').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || demo) return; S.note = null; S.fresh = []; toggle(+b.dataset.i); render(); });
+q('.list').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || demo) return; S.note = null; S.sheet = ''; S.fresh = []; toggle(+b.dataset.i); render(); });
 q('.eat').addEventListener('click', e => { const byKey = !e.detail; if (demo) return stopDemo(); press('edel'); if (byKey) q('.act').focus(); });
 q('.quit').addEventListener('click', () => { if (demo) return stopDemo(); idle(); render(); });
-q('.act').addEventListener('click', () => { if (demo) return stopDemo(true); if (performance.now() - ate > 400) undo(); });   // 「消す」の二度押しで、すぐ元に戻さない
+q('.act').addEventListener('click', () => { if (demo) return stopDemo(); if (performance.now() - ate > 400) undo(); });   // 「消す」の二度押しで、すぐ元に戻さない
 q('.clear').addEventListener('click', () => {
   if (demo) return stopDemo();
   if (!S.items.length && !S.s) { no('かごは空です'); return render(); }
@@ -906,15 +888,15 @@ q('.clear').addEventListener('click', () => {
 });
 q('.budget').addEventListener('click', () => {
   if (demo) return stopDemo();
-  const v = S.s ? calc.value(S.s) : null; idle();
+  const v = S.s ? calc.value(S.s) : null; idle(); S.sheet = '';
   if (v > 0) { mark(); S.budget = Math.floor(v); S.s = ''; S.ds = []; S.q = 1; say(`予算を${fmt(S.budget)}円にしました`, 'undo'); }
   else if (S.budget) { mark(); S.budget = 0; say('予算を外しました', 'undo'); }
   else no('先に予算の金額を打ってください');
   render();
 });
-for (const b of qq('[data-sheet]')) b.addEventListener('click', () => { idle(); S.sheet = S.sheet === b.dataset.sheet ? '' : b.dataset.sheet; render(); });
+for (const b of qq('[data-sheet]')) b.addEventListener('click', () => { if (demo) stopDemo(); idle(); S.sheet = S.sheet === b.dataset.sheet ? '' : b.dataset.sheet; render(); });
 for (const b of qq('.done')) b.addEventListener('click', () => { S.sheet = ''; render(); });
-for (const g of qq('[data-set]')) g.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S[g.dataset.set] = g.dataset.set === 'after' ? !!b.dataset.v : b.dataset.v; render(); } });
+for (const g of qq('[data-set]')) g.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S[g.dataset.set] = b.dataset.v; render(); } });
 
 // ---- お手本 ----
 const DEMOS = [
@@ -928,12 +910,11 @@ const DEMOS = [
   ['500円のクーポン', '1 9 8 0 r8 − 5 00 r0'],
   ['4月からの食品', '1 9 8 r1', '食品は1%キーに移ります', true],
 ];
-$('#demos').append(...DEMOS.slice(1).map(([name], i) => { const b = el('button', '', name); b.type = 'button'; b.dataset.demo = i + 1; return b; }));
-for (const b of $$('[data-demo]')) b.addEventListener('click', () => play(+b.dataset.demo));
+q('.demos').append(...DEMOS.map(([name], i) => { const b = el('button', '', name); b.type = 'button'; b.dataset.demo = i; b.addEventListener('click', () => play(i)); return b; }));
 async function play(i) {
   stopDemo();
-  const id = ++demoNo, [, keys, text, april] = DEMOS[i], off = () => id !== demoNo || !demo; demo = { keep: kept(), past, from: look.view };
-  past = []; Object.assign(S, { items: [], s: '', ds: [], q: 1, budget: 0, sheet: '', note: null, fresh: [], after: april || S.after, picked: true }); idle(); view('calc');
+  const id = ++demoNo, [, keys, text, april] = DEMOS[i], off = () => id !== demoNo || !demo; demo = { keep: kept(), past };
+  past = []; Object.assign(S, { items: [], s: '', ds: [], q: 1, budget: 0, sheet: '', note: null, fresh: [], after: !!april, picked: true }); idle(); scroll = 1e6; render();
   if (april) await wait(1000);   // 数字を打つ前の「食品」の表示を見せる
   for (const k of keys.split(' ')) {
     await wait(/^[rd]/.test(k) ? 750 : /^[pe⌫]/.test(k) ? 900 : 360); if (off()) return;
@@ -942,29 +923,31 @@ async function play(i) {
   await wait(1500); if (off()) return;
   say(text || 'お手本はここまで', 'home'); render();
 }
-function stopDemo(home) {
+function stopDemo() {
   if (!demo) return;
-  const d = demo; demo = null; demoNo++; restore(d.keep); past = d.past; idle(); S.note = null; S.fresh = []; scroll = 1e6; render();
-  if (home) view(d.from);
+  const d = demo; demo = null; demoNo++; restore(d.keep); past = d.past; S.after = false; idle(); S.note = null; S.fresh = []; scroll = 1e6; render();
 }
 
-// ---- 見くらべ用の小さい電卓。いつも見本のかごを描く ----
-const fit = new ResizeObserver(es => { for (const e of es) e.target.style.setProperty('--zoom', e.contentRect.width / 390); });
-for (const box of $$('.mini')) {
-  const c = app.cloneNode(true), id = box.closest('.card').dataset.skin; c.removeAttribute('id'); c.dataset.skin = id;
-  for (const x of c.querySelectorAll('.sheet,.live,.cut,.picked,.pet')) x.remove();
-  c.querySelector('.scene').innerHTML = SCENE[id]; paint(c, { ...SAMPLE, mode: 'num', sel: [], note: null, fresh: [], picked: true }); box.append(c); fit.observe(box);
-}
-
-// ---- 起動。前回のかごとデザインを戻す ----
+// ---- 起動。前回のかごとデザインを戻す。はじめての人には、きせかえを開いておく ----
 const hot = window.claude?.hot;
 const start = d => {
-  const l = d?.look || load(LOOK) || {}, o = d?.items ? d : load(KEY);
-  restore(o?.items ? o : SAMPLE); if (S.sample) say('見本です。「空にする」で始められます');
-  wear(SKINS.some(s => s[0] === l.skin) ? l.skin : 'maru'); view(l.view === 'calc' ? 'calc' : 'list'); render();
+  const { skin } = d?.look || load(LOOK) || {}; restore(d?.items ? d : load(KEY));
+  if (!Object.hasOwn(SKINS, skin)) S.sheet = 'wear';
+  wear(Object.hasOwn(SKINS, skin) ? skin : 'maru'); render();
 };
-hot?.snapshot?.(() => ({ ...(demo ? demo.keep : kept()), look }));
+hot?.snapshot?.(() => ({ ...(demo ? demo.keep : kept()), look: { skin: app.dataset.skin } }));
 if (hot?.ready) hot.ready(start); else start(hot?.data);
+
+// ほかのデザインの書体も手のあいたときに読んでおき、着替えた瞬間から本来の字で出す
+(self.requestIdleCallback || setTimeout)(() => { for (const f of ['500 1em "M PLUS Rounded 1c"', '800 1em "M PLUS Rounded 1c"', '900 1em "M PLUS Rounded 1c"', '1em "Mochiy Pop One"', '1em "Cherry Bomb One"', '900 1em "Zen Maru Gothic"', '1em "Press Start 2P"', '1em DotGothic16']) document.fonts?.load(f, '0').catch(() => { /* 圏外 */ }); });
+
+// ---- 圏外でも開けるように、端末に置く（sw.js）。新しい版が届いたら、まだ触っていないときだけ読み直す ----
+addEventListener('pointerdown', () => { touched = true; }, true); addEventListener('keydown', () => { touched = true; }, true);
+if (self === top && isSecureContext && navigator.serviceWorker) {
+  const sw = navigator.serviceWorker; sw.register('sw.js').catch(() => { /* 置けない環境でも動かす */ });
+  sw.addEventListener('message', () => { if (!touched && Date.now() - (sessionStorage.again || 0) > 6e4) { sessionStorage.again = Date.now(); location.reload(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { touched = false; sw.controller?.postMessage('check'); } });
+}
 }
 </script>
 </body>

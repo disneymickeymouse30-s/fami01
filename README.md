@@ -25,10 +25,13 @@
 
 開くだけで遊べます。Z・Space=ジャンプ、X=ワン!・ほる、↓+Z=すりぬけ、Esc=ポーズ。検査は `node tests/check.js`。
 
-## 買い物電卓（設計中） `calc/`
+## 買い物電卓 `calc/index.html`
 
 スマホのブラウザ用。値札の金額を打って10%・8%・1%のキーを押すと、税込の合計に足されます。
-パグ丸のデザインが5つあり、着替えられます。打った行は、あとから選んで消したり直したりできます。
-`calc/prototype.html` を開くと試せます。設計の理由と調査メモは `calc/replica/recon.md`。
-アイコンは `calc/icons/`（絵を直すときは `node calc/icons/make.js`）。
-検査: `node calc/tests/check.js`、配置の比較: `node calc/tests/layouts.js`。
+打った行は、あとから選んで消したり直したりできます。
+「きせかえ」でパグ丸の5つのデザインを着替えられます。かごの中身はそのままで、選んだデザインは次に開いたときも残ります。
+自分のURLに置くと、ホーム画面から全画面で開けて、圏外でも使えます。置き方と設計の理由は `calc/replica/recon.md`。
+
+- 画面の文章を足したら: `node calc/tools/fonts.js`（書体の読みこみを作り直す）
+- アイコンの絵を直したら: `node calc/icons/make.js`
+- 検査: `node calc/tests/check.js`、配置の比較: `node calc/tests/layouts.js`
