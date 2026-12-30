@@ -4,13 +4,13 @@ feature,area,priority,original,clone,notes
 緩い当たり判定,判定,must,no,yes,6x7
 落下ダメージなし,判定,must,no,yes,独自
 ハート制と再開地点,判定,must,no,yes,独自
-パグの主人公,見た目,must,no,yes,パグ丸
+パグの主人公,見た目,must,no,yes,さきち
 スマホのタッチ操作,操作,must,no,yes,
 ほえて生き物を眠らせる,操作,should,no,yes,独自
 やわらかい土をほる,操作,should,no,yes,独自
 湯けむりとはねキノコ,仕掛け,should,no,yes,独自
 難しさ3段階,設定,should,no,yes,
 当たり判定の表示,設定,could,no,yes,
-ファミコン用ROM(.nes),動作環境,must,yes,yes,nes/pugmaru.nes
+ファミコン用ROM(.nes),動作環境,must,yes,yes,nes/sakichi.nes
 面の追加,進行,could,no,no,index.html と nes/build.py の LEVELS に追記
 既存作品の名称・マップ・音楽,権利,skip,yes,skip,使わない

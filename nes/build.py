@@ -153,7 +153,7 @@ foet=[[add(sp,t) for t in tiles(f)] for f in(beetle(0),beetle(1),bat(0),bat(1))]
 
 # ---------- 文字（美咲フォント） ----------
 TEXT={
-'TITLE1':'パグまるの','TITLE2':'ちていおさんぽ','M0':'ゆるめ    ♥5','M1':'ゆるゆる   ♥8','M2':'むてきさんぽ','STAGE':'めん','START':'スタートで はじめる',
+'TITLE1':'さきちの','TITLE2':'ちていおさんぽ','M0':'ゆるめ    ♥5','M1':'ゆるゆる   ♥8','M2':'むてきさんぽ','STAGE':'めん','START':'スタートで はじめる',
 'HOW1':'A ジャンプ   B ワン!/ほる','HOW2':'↑↓ ツタ   ↓+B したをほる','HOW3':'↓+A いたを すりぬける',
 'N0':'ねっこのこみち','N1':'ゆけむりよこちょう','N2':'ほしくずすいしょうどう','G1':'すずを3つ あつめて','G2':'いぬごやへ かえろう!',
 'H0':'キノコと ゆけむりで たかくとべる','H1':'こわいときは Bで ワン!','H2':'ワン!で あかるくなる',
@@ -246,5 +246,5 @@ def run(*a):subprocess.run(a,check=True,cwd=R)
 for f in('data','physics','main'):
     run('cc65','-t','none','-Oirs','-Cl','-o',f'build/{f}.s',f'src/{f}.c');run('ca65','-o',f'build/{f}.o',f'build/{f}.s')
 run('ca65','-I','.','-o','build/crt0.o','src/crt0.s')
-run('ld65','-C','src/nrom.cfg','-o','pugmaru.nes','-Ln','build/labels.txt','-m','build/map.txt','build/crt0.o','build/main.o','build/physics.o','build/data.o','none.lib')
-print('pugmaru.nes',os.path.getsize(R+'/pugmaru.nes'),'bytes')
+run('ld65','-C','src/nrom.cfg','-o','sakichi.nes','-Ln','build/labels.txt','-m','build/map.txt','build/crt0.o','build/main.o','build/physics.o','build/data.o','none.lib')
+print('sakichi.nes',os.path.getsize(R+'/sakichi.nes'),'bytes')

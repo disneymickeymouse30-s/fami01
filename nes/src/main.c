@@ -1,4 +1,4 @@
-/* パグ丸の地底おさんぽ ファミコン版（オリジナル作品） */
+/* さきちの地底おさんぽ ファミコン版（オリジナル作品） */
 #include "physics.h"
 #define POKE(a,v) (*(volatile u8*)(a)=(v))
 #define PEEK(a) (*(volatile u8*)(a))

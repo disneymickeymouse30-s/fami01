@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>パグ丸の地底おさんぽ</title>
-<meta name="claude:search" content="洞窟を探検するオリジナルの横スクロールアクションゲーム。パグのパグ丸を操作して鈴を3つ集め、犬小屋を目指す。全3面、キーボードとタッチ操作に対応。当たり判定は小さく、落下ダメージなし。">
+<title>さきちの地底おさんぽ</title>
+<meta name="claude:search" content="洞窟を探検するオリジナルの横スクロールアクションゲーム。パグの「さきち」を操作して鈴を3つ集め、犬小屋を目指す。全3面、キーボードとタッチ操作に対応。当たり判定は小さく、落下ダメージなし。">
 <style>
 :root{color-scheme:dark;--ink:#fff4df;--deep:#1d2138;--panel:#2b3052;--gold:#ffc857;--teal:#4fd1b5}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -297,10 +297,11 @@ function draw(){
 function hud(){$('hp').textContent=mode==='walk'?'♥ むてき':'♥ '+p.hp+'/'+MODES[mode].hp;$('bells').textContent='鈴 '+W.bells.filter(b=>b.got).length+'/3';$('treats').textContent='おやつ '+W.treats.filter(b=>b.got).length}
 
 /* ---------- 画面 ---------- */
-let reached=0;try{reached=Math.min(2,+localStorage.getItem('pugmaru')||0)}catch(e){}
+let reached=0;                     // 保存名は旧名のまま(変えると、解放した面が消える)
+try{reached=Math.min(2,+localStorage.getItem('pugmaru')||0)}catch(e){}
 function panel(html){for(const k in key)key[k]=0;$('panel').innerHTML='<div class="card">'+html+'</div>';$('panel').hidden=false;const b=$('panel').querySelector('.main');b&&b.focus()}
 const modeRow=()=>'<div class="row">'+Object.entries(MODES).map(([k,m])=>`<button data-mode="${k}" aria-pressed="${k===mode}">${m.n}</button>`).join('')+'</div>';
-function title(){state='title';load(0);panel(`<h1>パグ丸の地底おさんぽ</h1><p>食いしんぼうのパグ丸が、洞窟に転がった鈴を探しておさんぽ。高い所から落ちても平気、ぶつかり判定も小さめです。</p>${modeRow()}
+function title(){state='title';load(0);panel(`<h1>さきちの地底おさんぽ</h1><p>食いしんぼうのパグ「さきち」が、洞窟に転がった鈴を探しておさんぽ。高い所から落ちても平気、ぶつかり判定も小さめです。</p>${modeRow()}
 <div class="row">${LEVELS.map((l,i)=>i<=reached?`<button data-go="${i}" class="${i===reached?'main':''}">${i+1}. ${l.name}</button>`:'').join('')}</div>
 <p class="keys">←→ 歩く / ↑↓ ツタ / Z・Space ジャンプ / X ワン!・ほる / ↓+X 足もとをほる / ↓+Z 床をすりぬける</p>`)}
 function pause(){if(state!=='play')return;state='pause';panel(`<h1>ひとやすみ</h1><div class="row"><button class="main" data-do="resume">つづける</button></div>

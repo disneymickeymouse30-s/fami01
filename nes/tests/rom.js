@@ -1,7 +1,7 @@
-// ROMをエミュレータ(jsnes)で動かして検査: node tests/rom.js [スクショ保存先]   (必要: npm の jsnes, pngjs)
+// ROMをエミュレータ(jsnes)で動かして検査: node tests/rom.js [スクショ保存先]   (必要: npm の jsnes@1.2.1, pngjs)
 const fs=require('fs'),path=require('path'),{NES}=require('jsnes'),{PNG}=require('pngjs');
 const R=path.join(__dirname,'..'),out=process.argv[2];let fb,bad=0;
-const nes=new NES({onFrame:b=>fb=b,onAudioSample(){}});nes.loadROM(fs.readFileSync(R+'/pugmaru.nes','latin1'));
+const nes=new NES({onFrame:b=>fb=b,onAudioSample(){}});nes.loadROM(fs.readFileSync(R+'/sakichi.nes','latin1'));
 const sym={};for(const l of fs.readFileSync(R+'/build/labels.txt','utf8').split('\n')){const m=l.match(/^al (\w+) \._(\w+)$/);if(m)sym[m[2]]=parseInt(m[1],16)}
 const m=nes.cpu.mem,rd=(n,i=0)=>m[sym[n]+i],wr=(n,v,i=0)=>m[sym[n]+i]=v,r16=n=>rd(n)|rd(n,1)<<8,w16=(n,v,i=0)=>{wr(n,v&255,i);wr(n,v>>8,i+1)};
 const B={a:0,b:1,sel:2,st:3,up:4,down:5,left:6,right:7},run=(n,...k)=>{k.forEach(x=>nes.buttonDown(1,B[x]));for(let i=0;i<n;i++)nes.frame();k.forEach(x=>nes.buttonUp(1,B[x]))};
