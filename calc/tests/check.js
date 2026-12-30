@@ -47,6 +47,11 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
   ok(!lack && require('../tools/fonts.js').put(html) === html, '画面に出る字は、すべて書体の読みこみに入っている' + (lack && `  足りない字=「${lack}」（node calc/tools/fonts.js を動かす）`));
 }
 
+// 声の波形。無音・音割れ・同じ声の入れ間違いがなく、頭と終わりが小さい（プツッと鳴らない）
+const VOICE = [...fs.readFileSync(FILE, 'utf8').matchAll(/data-voice="(\w+)">([^<]+)</g)].map(([, id, b]) => { const d = Buffer.from(b, 'base64'), x = Array.from({ length: d.length / 2 }, (_, i) => Math.abs(d.readInt16LE(2 * i)) / 32768); return { id, ms: Math.round(x.length / 24), top: x.reduce((a, v) => Math.max(a, v), 0), ends: Math.max(x[0], x.at(-1)) }; });
+ok(VOICE.length === 10 && new Set(VOICE.map(v => v.ms)).size === 10 && VOICE.every(v => v.ms > 120 && v.ms < 520 && v.top > .25 && v.top < .6 && v.ends < .01), `声は10種類とも違い、無音も音割れもない ${VOICE.map(v => v.id + v.ms).join(' ')}`);
+ok(/HTS Voice "Mei".*MMDAgent Project Team.*名古屋工業大学.*creativecommons\.org\/licenses\/by\/3\.0.*加工/.test(fs.readFileSync(FILE, 'utf8')), '声の出どころを、設定に書いてある（使う条件）');
+
 // ---- 2) 操作 3) 見た目 ----
 (async () => {
   // file: で開くと、試験用の初期スクリプトと重なったときに保存の読み書きがずれるので、手元のサーバーから開く
@@ -292,6 +297,45 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
       await p.reload(); eq([await skin(), await p.evaluate(() => [seen, document.documentElement.dataset.page])], ['ichigo', [['ichigo'], 'ichigo']], '次に開いたときも同じデザイン。途中でほかのデザインが見えることもない');
     },
 
+    async さきちの声() {
+      // 鳴らした声を、長さで見分けて書きとめる。スピーカーへ出る音の大きさも測る
+      const ear = p => p.addInitScript(() => {
+        window.barks = []; window.ctxs = []; const P = AudioBufferSourceNode.prototype, { start, stop } = P, { connect } = AudioNode.prototype;
+        window.AudioContext = class extends AudioContext { constructor(...a) { super(...a); ctxs.push(this); } };
+        P.start = function () { barks.push({ ms: Math.round(this.buffer.duration * 1000) }); start.call(this); }; P.stop = function (t) { if (barks.length) barks.at(-1).cut = true; stop.call(this, t); };
+        AudioNode.prototype.connect = function (to, ...a) { if (to instanceof AudioDestinationNode) { window.meter ||= this.context.createAnalyser(); connect.call(this, meter); } return connect.call(this, to, ...a); };
+        window.heard = () => { const d = new Float32Array(2048); meter.getFloatTimeDomainData(d); return Math.max(...d.map(Math.abs)); };
+      });
+      const p = await open({}, undefined, ear), n = () => p.evaluate(() => barks.length), len = () => p.evaluate(() => barks.map(b => b.ms)), until = k => p.waitForFunction(k => barks.length >= k, k), ms = Object.fromEntries(VOICE.map(v => [v.id, v.ms]));
+      const cdp = await p.context().newCDPSession(p), at = await keyAt(p), T = (type, k) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: k ? [{ x: mid(at[k])[0], y: mid(at[k])[1] }] : [] });
+      await p.key('5'); await until(1); await p.waitForTimeout(70); eq([await len(), await p.evaluate(() => heard() > .1), (await p.see()).in], [[ms.genki], true, '1,985'], 'はじめから鳴る設定で、最初のひと押しから「げんき」の声が出る');
+      await T('touchStart', '6'); eq(await n(), 2, '2回目からは、指が触れた瞬間に鳴く'); await T('touchEnd');
+      const keys = '1 2 3 4 5 6 7 8 9 0 00 . ⌫ ÷ 2 − 1 × 3 r8 r10 r0 r1 割引 d20 割引 dno 割引 ⌫ ⌫'; let k = await n(); await p.keys(keys); eq(await n() - k, keys.split(' ').length, 'どのキーでも、打った数だけ鳴く'); k = await n();
+      await p.row(1); await p.act('.quit'); await p.act('[data-sheet=detail]'); await p.act('[data-sheet=wear]'); await p.act('.wear .done'); eq(await n(), k, '行を選ぶ・内訳・きせかえでは鳴かない');
+
+      await p.act('[data-sheet=prefs]'); eq(await p.evaluate(() => [...document.querySelectorAll('#calc .voices button')].map(e => e.textContent)), ['げんき', 'ふんわり', 'ごきげん', 'あまえんぼう', 'やんちゃ', 'ひそひそ', 'ねむねむ', 'こいぬ', 'はなぺちゃ', 'ピコピコ'], '設定に10種類の声が並ぶ');
+      for (const v of VOICE) await p.act(`.voices [data-v=${v.id}]`); eq((await len()).slice(k), VOICE.map(v => v.ms), '声を押すと、10種類ともその声で鳴く');
+      await p.act('.voices [data-v=nemunemu]'); await p.act('.prefs .done'); eq(await p.evaluate(() => { barks.length = 0; for (const k of '12345678') { document.querySelector(`#calc .pad [data-k="${k}"]`).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 9 })); dispatchEvent(new PointerEvent('pointerup', { pointerId: 9 })); } return barks.map(b => [b.ms, !!b.cut]); }), Array.from({ length: 8 }, (_, i) => [ms.nemunemu, i < 7]), '長い声で速く打っても、前の声を止めて、打った数だけ鳴く');
+      const hide = v => p.evaluate(v => { Object.defineProperty(document, 'hidden', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, v), state = s => p.waitForFunction(s => ctxs.length === 1 && ctxs[0].state === s, s);
+      await hide(true); await state('suspended'); await hide(false); await state('running'); await p.waitForTimeout(100); eq(await p.evaluate(() => heard() < .01), true, '鳴いている途中でほかのアプリに替えても、戻ったときに続きは鳴らない'); k = await n(); await T('touchStart', '6'); eq(await n(), k + 1, 'ほかのアプリから戻っても、触れた瞬間に鳴く'); await T('touchEnd');
+
+      await p.act('[data-sheet=prefs]'); k = await n(); await p.act('[data-set=sound] [data-v=off]'); await state('suspended'); await p.act('.prefs .done'); await p.keys('1 2 r8 ⌫'); eq([await n() - k, await p.locator('#calc .bark').count()], [0, 0], 'OFFにすると鳴かず、口も動かない');
+      await p.reload(); await p.keys('1 2'); await p.act('[data-sheet=prefs]'); eq([await n(), await p.evaluate(() => [...document.querySelectorAll('#calc .prefs [aria-pressed=true]')].map(e => e.textContent))], [0, ['OFF', 'ねむねむ', '右手']], '開き直しても、OFFと選んだ声を覚えている');
+      await p.act('[data-set=sound] [data-v=on]'); await until(1); eq(await len(), [ms.nemunemu], 'ONに戻すと、選んである声でひと声鳴く'); await p.act('[data-set=sound] [data-v=off]'); await p.act('.voices [data-v=koinu]'); await until(2);
+      await p.reload(); await p.key('7'); await until(1); eq(await len(), [ms.koinu], 'OFFのまま声を選ぶとONになり、次に開いたときもその声で鳴く');
+      await p.evaluate(() => { const o = JSON.parse(localStorage.getItem('kaimono-dentaku-1')); localStorage.setItem('kaimono-dentaku-1', JSON.stringify({ ...o, sound: 5, voice: 'constructor' })); }); await p.reload(); await p.key('7'); await until(1); eq(await len(), [ms.genki], '声の記録がこわれていても、げんきの声で鳴く');
+
+      const mouth = () => p.evaluate(() => { const on = s => { const e = document.querySelector('#calc .scene ' + s); return e && getComputedStyle(e).display !== 'none'; }; return document.querySelector('#calc').dataset.skin === 'maru' ? getComputedStyle(document.querySelector('#calc .sum p')).transform.endsWith(', 3)') : on('.mo') && !on('.mn'); }), seen = {};
+      await p.act('[data-sheet=prefs]'); for (const id of SKINS) { await p.evaluate(id => document.querySelector(`#calc .faces [data-id=${id}]`).click(), id); await p.act('.voices [data-v=nemunemu]'); const a = await mouth(); await p.waitForTimeout(620); seen[id] = [a, await mouth()]; }
+      eq(seen, Object.fromEntries(SKINS.map(id => [id, [true, false]])), '鳴いている間だけ、さきちの口があく（まるごとパグは舌が出る）');
+
+      const d = await open({}, undefined, async p => { await ear(p); await p.clock.install(); }); await d.act('[data-sheet=prefs]'); await d.act('[data-demo="1"]'); for (let i = 0; i < 30; i++) await d.clock.runFor(400);
+      eq([await d.txt('.total'), await d.evaluate(() => barks.length)], ['661円', 0], 'お手本が動いている間は鳴かない');
+      for (const [name, f] of [['音の機能がない', () => { delete window.AudioContext; }], ['音の部品を作れない', () => { window.AudioContext = class { constructor() { throw new Error('x'); } }; }], ['音を始められない', () => { AudioContext.prototype.resume = () => Promise.reject(new Error('x')); Object.defineProperty(AudioContext.prototype, 'state', { value: 'suspended' }); }]]) {
+        const q = await open({}, undefined, p => p.addInitScript(f)); await q.keys('0 r8'); await q.act('[data-sheet=prefs]'); await q.act('.voices [data-v=koinu]'); await q.act('.prefs .done'); await q.keys('5 r8'); eq((await q.see()).list.slice(3), ['8% 1,980', '8% 5'], `${name}端末でも、電卓はいつもどおり打てる`);
+      }
+    },
+
     async もぐもぐ() {
       // 胴のまん中を縦に見て、さきちの色が空の色で途切れないか（口だけでなく胴まで縮むと、体が割れて見える）
       const p = await open({}, { skin: 'dot' }), line = async (mood, t) => {
@@ -422,7 +466,7 @@ for (const [s, v] of [['198×3−50', 544], ['100−20×3', 40], ['100−20−30
         const q = s => document.querySelector('#calc ' + s), box = e => e.getBoundingClientRect(), text = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); }, r = [];
         if (document.documentElement.scrollWidth > innerWidth) r.push('横にはみ出す'); if (box(q('.pad')).bottom > innerHeight + 1 && q('.pad').offsetParent) r.push('下にはみ出す');
         for (const e of document.querySelectorAll('#calc :is(.pad button,.tools button,.sum p,.total,.in,.note,.act,.eat,.quit,.picked p,.wear p,.wear .done,.list button>*,.sheet *)')) { if (!e.offsetParent || !e.textContent.trim() || e.closest('.sheet') && e.children.length || box(e).width < 5) continue; const a = text(e), z = box(e), pad = e.closest('.rates') ? 3 : -1; if (a.left < z.left + pad - 0.5 || a.right > z.right - pad + 0.5 || a.right > innerWidth + 1 || a.left < -1) r.push('字がはみ出す ' + (e.dataset.k || e.className || e.textContent.slice(0, 8))); }
-        for (const e of document.querySelectorAll('#calc :is(.faces button,.wear .done,.tools button)')) { const z = box(e); if (e.offsetParent && (z.width < 32 || z.height < 40 || e.closest('.faces') && z.width < (innerWidth < 350 ? 40 : 44) || z.left < 0 || z.right > innerWidth + .5)) r.push(`ボタンが小さい・切れている ${e.className || e.dataset.id || e.textContent} ${z.width.toFixed(0)}×${z.height.toFixed(0)}`); }
+        for (const e of document.querySelectorAll('#calc :is(.faces button,.wear .done,.tools button,.sheet button)')) { const z = box(e); if (e.offsetParent && (z.width < 32 || z.height < (e.closest('.sheet') ? 44 : 40) || e.closest('.faces') && z.width < (innerWidth < 350 ? 40 : 44) || z.left < 0 || z.right > innerWidth + .5)) r.push(`ボタンが小さい・切れている ${e.className || e.dataset.id || e.textContent} ${z.width.toFixed(0)}×${z.height.toFixed(0)}`); }
         const T = text(q('.total')), hit = (a, b, m = 0) => a.left < b.right - m && a.right > b.left + m && a.top < b.bottom - m && a.bottom > b.top + m;
         const pugs = [...document.querySelectorAll('#calc .scene svg:is(.eye,.hug,.walk,.px,.moon)')].map(box), d = { left: T.left, right: T.right, top: T.top + T.height * .16, bottom: T.bottom - T.height * .16 };
         if (pugs.some(x => hit(x, d, digits > 5 ? 9 : 6))) r.push('さきちが合計に重なる');

@@ -30,8 +30,11 @@
 スマホのブラウザ用。値札の金額を打って10%・8%・1%のキーを押すと、税込の合計に足されます。
 打った行は、あとから選んで消したり直したりできます。
 「きせかえ」でさきちの5つのデザインを着替えられます。かごの中身はそのままで、選んだデザインは次に開いたときも残ります。
+キーを打つたびに、さきちが「バウ」と鳴きます。左上の歯車の設定で、10種類の声とON/OFFを選べます。
 自分のURLに置くと、ホーム画面から全画面で開けて、圏外でも使えます。置き方と設計の理由は `calc/replica/recon.md`。
 
 - 画面の文章を足したら: `node calc/tools/fonts.js`（書体の読みこみを作り直す）
 - アイコンの絵を直したら: `node calc/icons/make.js`
+- 声を直すとき: `python3 calc/tools/bau.py`（用意する物は、ファイルの先頭に書いてある）
+- 声は HTS Voice "Mei"（MMDAgent Project Team、© 2009-2013 名古屋工業大学、[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/deed.ja)）を加工した物。設定画面の表記は消さない
 - 検査: `node calc/tests/check.js`、配置の比較: `node calc/tests/layouts.js`
